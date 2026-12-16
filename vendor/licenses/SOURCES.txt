@@ -1,0 +1,3 @@
+mattpocock/skills 4cf254eb8ad1036500595515332f8b3030c25cce
+cursor/plugins pstack 65f7ce609b20660d4aee5dd5bd748df433459a0c
+tt-a1i/archify 694919b8b402137380e97b4f65f0f9ae244cf622
