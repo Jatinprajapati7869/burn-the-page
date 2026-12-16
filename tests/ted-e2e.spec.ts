@@ -96,6 +96,12 @@ test("TED Amy Cuddy: hotkey, chapters, search, seek within 2s, loop", async () =
   await host.screenshot({ path: path.join(docs, "talk-6-loop.png") });
 
   await context.close();
-  const recorded = fs.readdirSync(videoDir).find((name) => name.endsWith(".webm"));
-  if (recorded) fs.copyFileSync(path.join(videoDir, recorded), path.join(docs, "talk-demo.webm"));
+  const recorded = fs
+    .readdirSync(videoDir)
+    .filter((name) => name.endsWith(".webm"))
+    .map((name) => ({ name, size: fs.statSync(path.join(videoDir, name)).size }))
+    .sort((a, b) => b.size - a.size)[0];
+  expect(recorded, `webm files in ${videoDir}: ${fs.readdirSync(videoDir).join(",")}`).toBeTruthy();
+  fs.copyFileSync(path.join(videoDir, recorded!.name), path.join(docs, "talk-demo.webm"));
+  expect(recorded!.size).toBeGreaterThan(50_000);
 });
