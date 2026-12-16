@@ -2,6 +2,7 @@ import { generateTalkLang } from "./talk-generator.ts";
 import { talkSystemPrompt } from "./talk-prompt.ts";
 import type { TalkExtraction } from "../talk/types.ts";
 import { loadSettings } from "../settings.ts";
+import { groundTalkLang } from "../talk/ground-lang.ts";
 
 export type LangSource = "model" | "local" | "local-fallback";
 
@@ -21,9 +22,11 @@ export async function streamTalkLang(
     return streamLocalTalkLang(extraction, onChunk);
   }
   try {
-    const text = await streamViaBackground(extraction, onChunk);
+    const text = await streamViaBackground(extraction, (chunk) => onChunk(groundTalkLang(chunk, extraction.lines)));
+    const grounded = groundTalkLang(text, extraction.lines);
+    onChunk(grounded);
     markSource("model", settings.model);
-    return text;
+    return grounded;
   } catch (err) {
     markSource("local-fallback", err instanceof Error ? err.message : String(err));
     return streamLocalTalkLang(extraction, onChunk);
@@ -56,7 +59,7 @@ function streamViaBackground(
     const timeout = window.setTimeout(() => {
       port.disconnect();
       reject(new Error("llm stream timeout"));
-    }, 45_000);
+    }, 120_000);
     port.onMessage.addListener((msg: { type?: string; text?: string; error?: string }) => {
       if (msg.type === "chunk" && typeof msg.text === "string") {
         onChunk(msg.text);

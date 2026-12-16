@@ -4,7 +4,7 @@ import { launchExtension, triggerBurn, waitForApi, waitForTalk } from "./extensi
 test("fixture: burn, chapters, search, seek, loop", async () => {
   const context = await launchExtension();
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:4173/ted-talk.html", { waitUntil: "domcontentloaded" });
+  await page.goto("http://127.0.0.1:4373/ted-talk.html", { waitUntil: "domcontentloaded" });
   await waitForApi(page);
   await page.locator("video").evaluate(async (video: HTMLVideoElement) => {
     if (video.readyState < 1) {

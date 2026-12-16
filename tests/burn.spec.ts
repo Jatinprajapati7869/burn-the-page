@@ -4,7 +4,7 @@ import { launchExtension, triggerBurn, waitForApi } from "./extension.ts";
 test("page burn canvas runs about 1.5s then the chapter strip mounts", async () => {
   const context = await launchExtension();
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:4173/ted-talk.html", { waitUntil: "domcontentloaded" });
+  await page.goto("http://127.0.0.1:4373/ted-talk.html", { waitUntil: "domcontentloaded" });
   await waitForApi(page);
   const started = Date.now();
   await triggerBurn(page);

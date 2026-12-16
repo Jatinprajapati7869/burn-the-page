@@ -10,6 +10,8 @@ import {
 import { z } from "zod/v4";
 import { useHindi } from "../overlay/hindi.ts";
 import { useTalkActions } from "../overlay/talk-actions.ts";
+import { useTalkHits } from "../overlay/talk-hits.ts";
+import { useActiveChapter } from "../overlay/active-chapter.ts";
 
 function asPlan(
   raw: unknown,
@@ -44,7 +46,9 @@ const TalkSearch = defineComponent({
   component: ({ props }) => {
     const field = useStateField(props.name);
     const hindi = useHindi();
+    const hits = useTalkHits();
     return (
+      <>
       <label className="talk-search">
         <span className="talk-search-label">{hindi ? "खोज" : "Search"}</span>
         <input
@@ -54,6 +58,8 @@ const TalkSearch = defineComponent({
           onChange={(event) => field.setValue(event.target.value)}
         />
       </label>
+      {hits}
+      </>
     );
   },
 });
@@ -70,11 +76,13 @@ const TalkChapter = defineComponent({
   component: ({ props }) => {
     const trigger = useTriggerAction();
     const actions = useTalkActions();
+    const active = useActiveChapter();
     return (
       <button
         type="button"
         className="talk-chapter"
         data-start={String(props.startSec)}
+        aria-current={active !== null && Math.abs(active - props.startSec) < 0.001 ? "true" : undefined}
         onClick={() => {
           void actions.seek(props.startSec);
           trigger(props.title, undefined, asPlan(props.seek, "Seek", { startSec: props.startSec }));

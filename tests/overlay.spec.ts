@@ -4,7 +4,7 @@ import { launchExtension, triggerBurn, waitForApi, waitForTalk } from "./extensi
 test("Hindi toggle is on the chapter strip", async () => {
   const context = await launchExtension();
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:4173/ted-talk.html", { waitUntil: "domcontentloaded" });
+  await page.goto("http://127.0.0.1:4373/ted-talk.html", { waitUntil: "domcontentloaded" });
   await waitForApi(page);
   await triggerBurn(page);
   const host = await waitForTalk(page);

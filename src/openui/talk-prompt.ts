@@ -2,39 +2,40 @@ import { talkLibrary } from "./talk-library.tsx";
 import { formatTimestamp } from "../talk/time.ts";
 import type { TalkExtraction } from "../talk/types.ts";
 
-export function talkSystemPrompt(extraction: TalkExtraction): string {
-  const times = extraction.lines
-    .filter((_, index) => index % 8 === 0)
-    .slice(0, 40)
-    .map((line) => `- ${formatTimestamp(line.startSec)} (${Math.round(line.startSec * 1000) / 1000}s) ${JSON.stringify(line.text.slice(0, 90))}`)
-    .join("\n");
+function sec(value: number): string {
+  return String(Math.round(value * 1000) / 1000);
+}
 
-  const exact = extraction.lines
-    .slice(0, 80)
-    .map((line) => `${Math.round(line.startSec * 1000) / 1000}`)
-    .join(", ");
+export function talkSystemPrompt(extraction: TalkExtraction): string {
+  const transcript = extraction.lines
+    .map((line) => sec(line.startSec) + " | " + line.text.replace(/\s+/g, " ").trim())
+    .join("\n");
 
   return talkLibrary.prompt({
     preamble: "You output only OpenUI Lang for Burn the Talk. No markdown. No explanation.",
     additionalRules: [
       "root = TalkStrip(...) must be the first statement.",
-      "Every TalkChapter startSec MUST be copied from the Exact times list. Never invent, round, or guess a time.",
-      "Titles are short chapter names grounded in the nearby transcript line.",
-      "Include 8 to 12 chapters spanning the talk.",
+      "Write a chapter list like the chapter markers on a well-edited video: 8 to 12 chapters that cover the WHOLE talk from its opening to its ending. The last chapter should start in the final fifth of the talk.",
+      "Each chapter starts where a new topic, story, study, or idea begins.",
+      "Chapter titles are written the way a human editor writes them: 2 to 6 words, specific and concrete (a name, an image, a claim), in sentence case. Do not copy the transcript line word for word, and do not start a title with filler like So, And, But, Um, Okay, You know, or I.",
+      "Good title examples: \"The handshake at Number 10\", \"Doctors who get sued\", \"Wonder Woman in the bathroom\". Bad titles: \"So I want to start by offering you\", \"We do exactly the opposite.\"",
+      "TalkChapter takes (title, timeLabel, startSec, @Seek(startSec)). startSec MUST be copied exactly from the first column of the transcript line where the chapter begins. Never invent, round, or compute a time. timeLabel is that time as MM:SS.",
       "search = TalkSearch(\"query\", \"Search the talk\").",
-      "clip uses two Exact times near 01:15 and 03:12 when those exist, as @Loop(startSec, endSec).",
-      `Talk: ${JSON.stringify(extraction.title)} durationSec=${extraction.durationSec}`,
-      `Exact times (seconds):\n${exact}`,
-      `Sample lines:\n${times || "(none)"}`,
+      "clip = TalkClip(label, startSec, endSec, @Loop(startSec, endSec)): pick the single most memorable 15 to 40 second moment of the talk. Both times must be copied exactly from the transcript's first column, and the label is \"Loop: \" followed by a short name for that moment.",
+      "title = the talk title. subtitle = \"Tap a chapter. The real player jumps there.\"",
+      "Talk: " + JSON.stringify(extraction.title) + " durationSec=" + extraction.durationSec + " (" + formatTimestamp(extraction.durationSec) + ")",
+      "Full transcript, one cue per line, as \"startSec | text\":\n" + (transcript || "(none)"),
     ],
     examples: [
-      `root = TalkStrip(title, subtitle, search, [ch0, ch1], clip)
-title = "Your body language may shape who you are"
-subtitle = "Tap a chapter. The real player jumps there."
-search = TalkSearch("query", "Search the talk")
-ch0 = TalkChapter("A free no-tech life hack", "00:01", 0.707, @Seek(0.707))
-ch1 = TalkChapter("The handshake at Number 10", "01:12", 71.989, @Seek(71.989))
-clip = TalkClip("Clip 01:12 to 03:09", 71.989, 188.969, @Loop(71.989, 188.969))`,
+      [
+        "root = TalkStrip(title, subtitle, search, [ch0, ch1], clip)",
+        "title = \"Your body language may shape who you are\"",
+        "subtitle = \"Tap a chapter. The real player jumps there.\"",
+        "search = TalkSearch(\"query\", \"Search the talk\")",
+        "ch0 = TalkChapter(\"A free no-tech life hack\", \"00:01\", 0.707, @Seek(0.707))",
+        "ch1 = TalkChapter(\"The handshake at Number 10\", \"01:12\", 71.989, @Seek(71.989))",
+        "clip = TalkClip(\"Loop: The handshake at Number 10\", 71.989, 95.804, @Loop(71.989, 95.804))",
+      ].join("\n"),
     ],
     toolCalls: false,
     bindings: false,

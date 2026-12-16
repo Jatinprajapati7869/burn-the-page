@@ -26,7 +26,7 @@ test("mock SSE replays a recorded OpenUI Lang stream", async () => {
   fs.writeFileSync(langFile, generateTalkLang(extraction));
   const lengths: number[] = [];
   const text = await streamChatCompletions({
-    baseUrl: "http://127.0.0.1:4180/v1",
+    baseUrl: "http://127.0.0.1:4380/v1",
     apiKey: "sk-mock",
     model: "mock",
     messages: [{ role: "user", content: "Build TalkStrip" }],
@@ -44,11 +44,11 @@ test("mock SSE replays a recorded OpenUI Lang stream", async () => {
 test("extension streams Lang from the mock LLM when a key is set", async () => {
   const context = await launchExtension();
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:4173/ted-talk.html", { waitUntil: "domcontentloaded" });
+  await page.goto("http://127.0.0.1:4373/ted-talk.html", { waitUntil: "domcontentloaded" });
   await waitForApi(page);
   await setExtensionSettings(context, {
     apiKey: "sk-mock",
-    baseUrl: "http://127.0.0.1:4180/v1",
+    baseUrl: "http://127.0.0.1:4380/v1",
     model: "mock",
   });
   await triggerBurn(page);

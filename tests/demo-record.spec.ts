@@ -13,7 +13,7 @@ test("record the demo GIF of burn, chapters, search, seek, unburn", async () => 
   let index = 0;
   const context = await launchExtension();
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:4173/ted-talk.html", { waitUntil: "domcontentloaded" });
+  await page.goto("http://127.0.0.1:4373/ted-talk.html", { waitUntil: "domcontentloaded" });
   await waitForApi(page);
 
   const snap = async () => {

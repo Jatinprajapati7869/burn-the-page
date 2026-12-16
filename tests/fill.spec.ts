@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { extractOn, fillOn, launchExtension, trapSubmit, waitForApi } from "./extension.ts";
 import type { ExtractedField, Extraction } from "../src/engine/types.ts";
 
-const LOCAL = "http://127.0.0.1:4173";
+const LOCAL = "http://127.0.0.1:4373";
 
 type Recipe = {
   match: RegExp;

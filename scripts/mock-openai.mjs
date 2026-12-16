@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const langFile = process.env.MOCK_LANG_FILE || resolve(root, "tests/fixtures/recorded-stream.lang");
-const port = Number(process.env.MOCK_OPENAI_PORT || 4180);
+const port = Number(process.env.MOCK_OPENAI_PORT || 4380);
 
 function cors(res) {
   res.setHeader("access-control-allow-origin", "*");

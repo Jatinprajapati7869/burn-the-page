@@ -23,7 +23,7 @@ export async function playPageBurn(): Promise<void> {
   canvas.width = Math.max(1, Math.floor(width * dpr));
   canvas.height = Math.max(1, Math.floor(height * dpr));
   canvas.style.cssText =
-    "position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483645;pointer-events:none;display:block;";
+    "position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483645;pointer-events:none;display:block;background:transparent;";
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) {
     canvas.remove();

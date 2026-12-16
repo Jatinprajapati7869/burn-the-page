@@ -14,13 +14,13 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "python3 -m http.server 4173 --directory tests/fixtures",
-      port: 4173,
+      command: "python3 -m http.server 4373 --directory tests/fixtures",
+      port: 4373,
       reuseExistingServer: true,
     },
     {
-      command: "node scripts/mock-openai.mjs",
-      port: 4180,
+      command: "MOCK_OPENAI_PORT=4380 node scripts/mock-openai.mjs",
+      port: 4380,
       reuseExistingServer: true,
     },
   ],

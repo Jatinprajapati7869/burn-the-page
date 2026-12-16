@@ -6,6 +6,8 @@ import { highlightQuery, searchLines } from "../talk/search.ts";
 import { formatTimestamp } from "../talk/time.ts";
 import type { PlayerStatus, TalkExtraction } from "../talk/types.ts";
 import { HindiContext } from "./hindi.ts";
+import { TalkHitsContext } from "./talk-hits.ts";
+import { ActiveChapterContext } from "./active-chapter.ts";
 import { speakText, warmVoices } from "./speech.ts";
 import { TalkActionsContext } from "./talk-actions.ts";
 
@@ -22,6 +24,7 @@ export function TalkApp({ extraction, onSeek, onLoop, onClose }: Props) {
   const [hindi, setHindi] = useState(false);
   const [formState, setFormState] = useState<Record<string, unknown>>({});
   const [status, setStatus] = useState<PlayerStatus | null>(null);
+  const [active, setActive] = useState<number | null>(null);
 
   const query = String(unwrapField(formState.query) ?? "").trim();
   const hits = useMemo(() => searchLines(extraction.lines, query), [extraction.lines, query]);
@@ -56,6 +59,7 @@ export function TalkApp({ extraction, onSeek, onLoop, onClose }: Props) {
   async function markSeek(startSec: number): Promise<void> {
     const next = await onSeek(startSec);
     setStatus(next);
+    setActive(startSec);
     const host = document.getElementById("burn-the-talk-host");
     host?.setAttribute("data-seek-sec", String(startSec));
     host?.setAttribute("data-player-time", next ? String(next.currentTime) : "");
@@ -82,17 +86,51 @@ export function TalkApp({ extraction, onSeek, onLoop, onClose }: Props) {
     }
   }
 
+  const hitsList =
+    hits.length > 0 ? (
+      <ul className="talk-hits">
+        {hits.slice(0, 12).map((line) => {
+          const parts = highlightQuery(line.text, query);
+          return (
+            <li key={String(line.startSec) + "-" + line.text.slice(0, 12)}>
+              <button
+                type="button"
+                className="talk-hit"
+                data-hit-start={String(line.startSec)}
+                onClick={() => void markSeek(line.startSec)}
+              >
+                <span className="talk-chapter-time">{formatTimestamp(line.startSec)}</span>
+                <span>
+                  {parts ? (
+                    <>
+                      {parts.before}
+                      <mark>{parts.hit}</mark>
+                      {parts.after}
+                    </>
+                  ) : (
+                    line.text
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    ) : null;
+
   function readTitle(): void {
     speakText(extraction.title, hindi);
   }
 
   return (
     <TalkActionsContext.Provider value={{ seek: markSeek, loop: markLoop }}>
+    <ActiveChapterContext.Provider value={active}>
+    <TalkHitsContext.Provider value={hitsList}>
     <HindiContext.Provider value={hindi}>
       <div className="talk-root">
         <div className="talk-chrome">
           <button type="button" className="talk-lang" onClick={() => setHindi((v) => !v)}>
-            {hindi ? "English" : "हिन्दी"}
+            {hindi ? "English" : "हिन्दी (Hindi)"}
           </button>
           <button type="button" className="talk-speak" onClick={readTitle}>
             {hindi ? "सुनें" : "Read aloud"}
@@ -101,6 +139,12 @@ export function TalkApp({ extraction, onSeek, onLoop, onClose }: Props) {
             {hindi ? "बंद" : "Close"}
           </button>
         </div>
+        {streaming && !lang.includes("TalkChapter(") ? (
+          <div className="talk-loading" role="status">
+            <span className="talk-loading-flame" aria-hidden="true" />
+            {hindi ? "ट्रांसक्रिप्ट से अध्याय बन रहे हैं…" : "Reading the transcript and writing chapters…"}
+          </div>
+        ) : null}
         <Renderer
           library={talkLibrary}
           response={lang || null}
@@ -108,36 +152,6 @@ export function TalkApp({ extraction, onSeek, onLoop, onClose }: Props) {
           onAction={(event) => void onAction(event)}
           onStateUpdate={setFormState}
         />
-        {hits.length > 0 ? (
-          <ul className="talk-hits">
-            {hits.slice(0, 12).map((line) => {
-              const parts = highlightQuery(line.text, query);
-              return (
-                <li key={`${line.startSec}-${line.text.slice(0, 12)}`}>
-                  <button
-                    type="button"
-                    className="talk-hit"
-                    data-hit-start={String(line.startSec)}
-                    onClick={() => void markSeek(line.startSec)}
-                  >
-                    <span className="talk-chapter-time">{formatTimestamp(line.startSec)}</span>
-                    <span>
-                      {parts ? (
-                        <>
-                          {parts.before}
-                          <mark>{parts.hit}</mark>
-                          {parts.after}
-                        </>
-                      ) : (
-                        line.text
-                      )}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
         {status ? (
           <p className="talk-player-status">
             {formatTimestamp(status.currentTime)}
@@ -149,6 +163,8 @@ export function TalkApp({ extraction, onSeek, onLoop, onClose }: Props) {
         ) : null}
       </div>
     </HindiContext.Provider>
+    </TalkHitsContext.Provider>
+    </ActiveChapterContext.Provider>
     </TalkActionsContext.Provider>
   );
 }

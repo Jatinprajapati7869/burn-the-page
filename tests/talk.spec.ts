@@ -28,7 +28,7 @@ test("TED __NEXT_DATA__ extract yields grounded cues", () => {
   expect(json).toBeTruthy();
   const doc = {
     querySelector: (sel: string) => (sel === "#__NEXT_DATA__" ? { textContent: json } : null),
-    location: { href: "http://127.0.0.1:4173/ted-talk.html" },
+    location: { href: "http://127.0.0.1:4373/ted-talk.html" },
     title: "Amy Cuddy",
   } as unknown as Document;
   const talk = extractFromNextData(doc);
