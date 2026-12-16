@@ -2,11 +2,11 @@
 
 **Any awful web page, burned into the interface it should have been.**
 
-Wildcard entry for [Burn the Chat](https://www.burnthechat.com/) (OpenUI Buildathon by Thesys). A Manifest V3 Chrome extension: hotkey → short burn-away → an OpenUI Easy Mode panel (big buttons, large type, optional Hindi + read-aloud) → values write back into the live form. We always stop before OTP, captcha, and Submit. We never submit.
+Wildcard entry for [Burn the Chat](https://www.burnthechat.com/) (OpenUI Buildathon by Thesys). A Manifest V3 Chrome extension: hotkey → the live page chars into embers → an OpenUI Easy Mode panel streams in, one big question at a time → values write back into the form. OTP, captcha, and Submit stay yours. We never submit.
 
-![Demo GIF placeholder](docs/demo.gif)
+![Burn the Page demo](docs/demo.gif)
 
-*Placeholder. Record Alt+Shift+B on a public form: burn veil, Easy Mode streaming in, Apply filling the page underneath.*
+Recorded with Playwright on the government-style fixture: fire dissolve, one-question Easy Mode, ApplyFill, then the original page unburned and filled. WebM: [docs/demo.webm](docs/demo.webm). Protean PAN and SRM were live-checked after this polish (overlay mounts; fill engine still writes).
 
 Architecture (archify): [diagram](docs/architecture.svg) · [interactive](docs/architecture.html) · [notes](docs/architecture.md)
 
@@ -15,17 +15,19 @@ Architecture (archify): [diagram](docs/architecture.svg) · [interactive](docs/a
 1. `npm install && npm run build`
 2. Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → select `dist/`
 3. Open a public form. Press **Alt+Shift+B** (or click the toolbar icon).
-4. Optional: extension **Options** to paste your own model API key. With no key, Easy Mode uses the local OpenUI Lang generator. Keys stay in `chrome.storage.local`. Never commit them. See `.env.example`.
+4. Optional: extension **Options** to paste your own OpenAI-compatible API key. Easy Mode then **streams** OpenUI Lang from the model. With no key, a local generator streams the same Lang. Keys stay in `chrome.storage.local`. Never commit them. See `.env.example`.
 
 ## What it does
 
 | Piece | Role |
 | --- | --- |
-| Content script | Isolated world. Injects the page API, plays the burn veil, mounts the overlay. |
+| Burn | ~1.5s 60fps canvas dissolve of the actual page (screenshot or html2canvas), charcoal + embers. |
+| Content script | Isolated world. Injects the page API, mounts Easy Mode after the burn. |
 | Extractor | MAIN world. Walks fillable controls; skips OTP, captcha, password, hidden noise. |
-| OpenUI generation | Local Lang generator, or a user-pasted OpenAI-compatible key. Official `@openuidev/react-lang` parser. |
-| Renderer overlay | Shadow DOM Easy Mode: `Renderer` + custom library (`EasyPage`, `@ApplyFill()`, `@Dismiss()`). |
-| Fill engine | MAIN world. Native value setters, React `_valueTracker`, Select2/`jQuery.val().trigger("change")`. Never clicks Submit. |
+| OpenUI generation | Streams Lang from a user-pasted key (service worker fetch) or the local generator. Official `@openuidev/react-lang` parser/Renderer. |
+| Renderer overlay | One question per screen, Hindi/English labels, hi-IN then en-IN read-aloud, progress, handoff. |
+| Fill engine | MAIN world. Native setters, React `_valueTracker`, Select2/`jQuery`. Never clicks Submit. |
+| Unburn | Toggle hides Easy Mode so the video can show the original form, now filled. |
 
 ## Tests
 
@@ -36,8 +38,11 @@ npm test
 ```
 
 - Local fixtures: native government-style form + React-controlled admission form.
-- Live spike: Protean PAN, SRM IST application, DemoQA practice form.
-- Demo path: burn → Easy Mode → ApplyFill → live DOM changed, Submit count stays 0.
+- Live spike: Protean PAN, SRM IST application, DemoQA practice form (fill engine).
+- Live overlay smoke: PAN and SRM Easy Mode after the burn.
+- Demo path: burn canvas → wizard → ApplyFill → handoff → unburn.
+- Mock SSE: recorded OpenUI Lang stream without a real key.
+- Demo GIF: `tests/demo-record.spec.ts` writes `docs/demo.gif` and `docs/demo.webm`.
 
 Honest per-form results live in [plan.md](plan.md).
 

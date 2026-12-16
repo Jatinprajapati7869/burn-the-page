@@ -3,16 +3,30 @@ import {
   createLibrary,
   defineAction,
   defineComponent,
+  useIsStreaming,
   useStateField,
   useTriggerAction,
 } from "@openuidev/react-lang";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod/v4";
+import { useHindi } from "../overlay/hindi.ts";
+import { speakText } from "../overlay/speech.ts";
 
 function asPlan(action: unknown, name: string): { steps: Array<{ type: "custom_action"; name: string; params: Record<string, unknown> }> } {
   if (action && typeof action === "object" && "steps" in action) {
     return action as { steps: Array<{ type: "custom_action"; name: string; params: Record<string, unknown> }> };
   }
   return { steps: [{ type: "custom_action", name, params: {} }] };
+}
+
+function FieldCopy({ en, hi }: { en: string; hi?: string }) {
+  const hindi = useHindi();
+  const text = hindi && hi ? hi : en;
+  return (
+    <span className="easy-label" lang={hindi && hi ? "hi" : "en"}>
+      {text}
+    </span>
+  );
 }
 
 const applyFill = defineAction({
@@ -56,10 +70,7 @@ const EasyText = defineComponent({
     const field = useStateField(props.name);
     return (
       <label className="easy-field">
-        <span className="easy-label">
-          <span className="easy-en">{props.label}</span>
-          {props.labelHi ? <span className="easy-hi">{props.labelHi}</span> : null}
-        </span>
+        <FieldCopy en={props.label} hi={props.labelHi} />
         <input
           className="easy-input"
           value={String(field.value ?? "")}
@@ -87,10 +98,10 @@ const EasyToggle = defineComponent({
       <button
         type="button"
         className={on ? "easy-toggle on" : "easy-toggle"}
+        aria-pressed={on}
         onClick={() => field.setValue(!on)}
       >
-        <span className="easy-en">{props.label}</span>
-        {props.labelHi ? <span className="easy-hi">{props.labelHi}</span> : null}
+        <FieldCopy en={props.label} hi={props.labelHi} />
       </button>
     );
   },
@@ -107,24 +118,25 @@ const EasyPick = defineComponent({
   }),
   component: ({ props }) => {
     const field = useStateField(props.name);
+    const hindi = useHindi();
     return (
       <fieldset className="easy-field">
-        <legend className="easy-label">
-          <span className="easy-en">{props.label}</span>
-          {props.labelHi ? <span className="easy-hi">{props.labelHi}</span> : null}
+        <legend>
+          <FieldCopy en={props.label} hi={props.labelHi} />
         </legend>
         <div className="easy-picks">
           {props.options.map((opt) => {
             const selected = String(field.value ?? "") === opt.value;
+            const text = hindi && opt.labelHi ? opt.labelHi : opt.label;
             return (
               <button
                 key={opt.value}
                 type="button"
                 className={selected ? "easy-pick on" : "easy-pick"}
+                aria-pressed={selected}
                 onClick={() => field.setValue(opt.value)}
               >
-                <span className="easy-en">{opt.label}</span>
-                {opt.labelHi ? <span className="easy-hi">{opt.labelHi}</span> : null}
+                {text}
               </button>
             );
           })}
@@ -145,21 +157,19 @@ const EasySelect = defineComponent({
   }),
   component: ({ props }) => {
     const field = useStateField(props.name);
+    const hindi = useHindi();
     return (
       <label className="easy-field">
-        <span className="easy-label">
-          <span className="easy-en">{props.label}</span>
-          {props.labelHi ? <span className="easy-hi">{props.labelHi}</span> : null}
-        </span>
+        <FieldCopy en={props.label} hi={props.labelHi} />
         <select
           className="easy-input"
           value={String(field.value ?? "")}
           onChange={(event) => field.setValue(event.target.value)}
         >
-          <option value="">Choose…</option>
+          <option value="">{hindi ? "चुनें…" : "Choose…"}</option>
           {props.options.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.label}
+              {hindi && opt.labelHi ? opt.labelHi : opt.label}
             </option>
           ))}
         </select>
@@ -184,41 +194,94 @@ const EasyBar = defineComponent({
         <button type="button" className="easy-apply" onClick={() => trigger(props.applyLabel, undefined, asPlan(props.apply, "ApplyFill"))}>
           {props.applyLabel}
         </button>
-        <button
-          type="button"
-          className="easy-dismiss"
-          onClick={() => trigger(props.dismissLabel, undefined, asPlan(props.dismiss, "Dismiss"))}
-        >
-          {props.dismissLabel}
-        </button>
       </div>
     );
   },
 });
 
+type OpenUiNode = { type?: string; typeName?: string; props?: Record<string, unknown> };
+
 const fieldUnion = z.union([EasyText.ref, EasyPick.ref, EasySelect.ref, EasyToggle.ref, EasyNote.ref]);
 
 const EasyPage = defineComponent({
   name: "EasyPage",
-  description: "Root Easy Mode panel. Always start with root = EasyPage(...).",
+  description: "Root Easy Mode panel. Always start with root = EasyPage(...). Children are one question each.",
   props: z.object({
     title: z.string(),
     subtitle: z.string(),
     children: z.array(fieldUnion),
     bar: EasyBar.ref,
   }),
-  component: ({ props, renderNode }) => (
-    <div className="easy-page">
-      <header className="easy-head">
-        <p className="easy-kicker">Easy Mode</p>
-        <h1>{props.title}</h1>
-        <p className="easy-sub">{props.subtitle}</p>
-      </header>
-      <div className="easy-body">{renderNode(props.children)}</div>
-      {renderNode(props.bar)}
-    </div>
-  ),
+  component: ({ props, renderNode }) => {
+    const streaming = useIsStreaming();
+    const hindi = useHindi();
+    const [step, setStep] = useState(0);
+    const box = useRef<HTMLDivElement>(null);
+    const questions = asQuestions(props.children);
+    const total = Math.max(1, questions.length);
+    const clamped = Math.min(step, Math.max(0, questions.length - 1));
+    const current = questions[clamped];
+    const last = !streaming && clamped >= questions.length - 1 && questions.length > 0;
+
+    useEffect(() => {
+      box.current?.querySelector<HTMLInputElement>(".easy-input, .easy-pick, .easy-toggle")?.focus();
+      if (!current || streaming) return;
+      const label = String(current.props?.label ?? "");
+      const hi = current.props?.labelHi ? String(current.props.labelHi) : "";
+      speakText(hindi && hi ? hi : label, hindi);
+    }, [clamped, hindi, streaming, current]);
+
+    useEffect(() => {
+      const host = document.getElementById("burn-the-page-host");
+      if (!host) return;
+      host.setAttribute("data-step", String(clamped + 1));
+      host.setAttribute("data-total", String(questions.length));
+    }, [clamped, questions.length]);
+
+    return (
+      <div className="easy-page" ref={box}>
+        <header className="easy-head">
+          <p className="easy-kicker">{hindi ? "आसान मोड" : "Easy Mode"}</p>
+          <h1>{props.title}</h1>
+          <p className="easy-sub">{props.subtitle}</p>
+          <p className="easy-progress" aria-live="polite">
+            {hindi ? `प्रश्न ${clamped + 1} / ${total}` : `Question ${clamped + 1} of ${total}`}
+          </p>
+          <div className="easy-meter" aria-hidden="true">
+            <span style={{ width: `${(Math.min(clamped + 1, total) / total) * 100}%` }} />
+          </div>
+        </header>
+        <div className="easy-body">{current ? renderNode(current) : streaming ? <p className="easy-status">Assembling Easy Mode…</p> : null}</div>
+        <div className="easy-nav">
+          <button type="button" className="easy-back" disabled={clamped <= 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>
+            {hindi ? "पीछे" : "Back"}
+          </button>
+          {last ? (
+            renderNode(props.bar)
+          ) : (
+            <button
+              type="button"
+              className="easy-next"
+              disabled={streaming && clamped >= questions.length - 1}
+              onClick={() => setStep((s) => s + 1)}
+            >
+              {hindi ? "आगे" : "Next"}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  },
 });
+
+function asQuestions(value: unknown): OpenUiNode[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((node): node is OpenUiNode => {
+    if (!node || typeof node !== "object") return false;
+    const typeName = (node as OpenUiNode).typeName;
+    return typeName !== undefined && typeName !== "EasyNote";
+  });
+}
 
 export const easyLibrary = createLibrary({
   id: "burn-the-page-easy",
@@ -231,9 +294,9 @@ export const easyLibrary = createLibrary({
       components: ["EasyPage", "EasyText", "EasyPick", "EasySelect", "EasyToggle", "EasyNote", "EasyBar"],
       notes: [
         "- Always emit root = EasyPage(...) first so the shell streams in.",
-        "- name on fields MUST be the extraction field id.",
+        "- One question per child. name MUST be the extraction field id.",
         "- Never include OTP, captcha, password, or Submit.",
-        "- EasyBar apply must be @ApplyFill() and dismiss @Dismiss().",
+        "- EasyBar apply must be @ApplyFill().",
         "- Prefer EasyPick for radios and selects with 8 or fewer options.",
       ],
     },

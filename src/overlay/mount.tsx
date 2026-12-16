@@ -1,28 +1,17 @@
 import { createRoot, type Root } from "react-dom/client";
-import type { Extraction, FillValue } from "../engine/types.ts";
+import type { Extraction, FillReport, FillValue } from "../engine/types.ts";
 import { OverlayApp } from "./OverlayApp.tsx";
+import { playPageBurn } from "./burn.ts";
 import { OVERLAY_CSS } from "./styles.ts";
 
 const HOST_ID = "burn-the-page-host";
 let root: Root | null = null;
 
-export function playBurnVeil(): void {
-  document.querySelector("#burn-the-page-veil")?.remove();
-  const veil = document.createElement("div");
-  veil.id = "burn-the-page-veil";
-  const shadow = veil.attachShadow({ mode: "open" });
-  const style = document.createElement("style");
-  style.textContent = OVERLAY_CSS;
-  const flame = document.createElement("div");
-  flame.className = "burn-veil";
-  shadow.append(style, flame);
-  document.documentElement.append(veil);
-  window.setTimeout(() => veil.remove(), 950);
-}
+export { playPageBurn };
 
 export function mountOverlay(args: {
   extraction: Extraction;
-  onFill: (values: Record<string, FillValue>) => Promise<void>;
+  onFill: (values: Record<string, FillValue>) => Promise<FillReport>;
 }): void {
   unmountOverlay();
   const host = document.createElement("div");

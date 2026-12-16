@@ -1,0 +1,11 @@
+root = EasyPage(title, subtitle, [f_connType, f_applicantName, f_mobile, f_email, f_district, f_agree, handoff], bar)
+title = "State Electricity Board — New Connection (fixture)"
+subtitle = "One question at a time. We fill the page underneath. OTP and Submit stay yours."
+handoff = EasyNote("Filled your answers — please enter OTP and press Submit yourself")
+f_connType = EasyPick("connType", "Domestic", null, [{value: "DOM", label: "Domestic"}, {value: "COM", label: "Commercial"}])
+f_applicantName = EasyText("applicantName", "Applicant Name / आवेदक का नाम *", "नाम", "Applicant Name / आवेदक का नाम *", true)
+f_mobile = EasyText("mobile", "Mobile / मोबाइल *", "मोबाइल", "Mobile / मोबाइल *", true)
+f_email = EasyText("email", "Email", "ईमेल", "Email", true)
+f_district = EasyPick("district", "District / जिला *", "जिला", [{value: "PUNE", label: "Pune"}, {value: "NAGPUR", label: "Nagpur"}, {value: "NASHIK", label: "Nashik"}])
+f_agree = EasyToggle("agree", "I agree to the terms", "सहमति")
+bar = EasyBar("Fill the real form", "Not now", @ApplyFill(), @Dismiss())

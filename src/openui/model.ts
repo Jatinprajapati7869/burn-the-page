@@ -3,49 +3,77 @@ import { systemPromptFor } from "./prompt.ts";
 import type { Extraction } from "../engine/types.ts";
 import { loadSettings } from "../settings.ts";
 
-export async function generatePanelLang(extraction: Extraction): Promise<string> {
+export async function streamPanelLang(
+  extraction: Extraction,
+  onChunk: (text: string) => void,
+): Promise<string> {
   const settings = await loadSettings();
-  if (!settings.apiKey) return generateEasyLang(extraction);
+  if (!settings.apiKey) return streamLocalLang(extraction, onChunk);
   try {
-    return await completeOpenAi(extraction, settings);
+    return await streamViaBackground(extraction, onChunk);
   } catch {
-    return generateEasyLang(extraction);
+    return streamLocalLang(extraction, onChunk);
   }
 }
 
-async function completeOpenAi(
+export async function streamLocalLang(
   extraction: Extraction,
-  settings: { apiKey: string; baseUrl: string; model: string },
+  onChunk: (text: string) => void,
+  delayMs = 70,
 ): Promise<string> {
-  const url = `${settings.baseUrl.replace(/\/$/, "")}/chat/completions`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${settings.apiKey}`,
-    },
-    body: JSON.stringify({
-      model: settings.model,
-      temperature: 0,
-      messages: [
-        { role: "system", content: systemPromptFor(extraction) },
-        {
-          role: "user",
-          content: "Build Easy Mode for this page. Output OpenUI Lang only.",
-        },
-      ],
-    }),
-  });
-  if (!response.ok) throw new Error(`model HTTP ${response.status}`);
-  const body = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = body.choices?.[0]?.message?.content?.trim();
-  if (!content) throw new Error("empty model response");
-  return stripFences(content);
+  const full = generateEasyLang(extraction);
+  const lines = full.split(/(?<=\n)/);
+  let acc = "";
+  for (const line of lines) {
+    acc += line;
+    onChunk(acc);
+    if (delayMs > 0) await sleep(delayMs);
+  }
+  return acc;
 }
 
-function stripFences(text: string): string {
-  const fenced = text.match(/```(?:openui|lang)?\s*([\s\S]*?)```/i);
-  return (fenced?.[1] ?? text).trim() + "\n";
+function streamViaBackground(
+  extraction: Extraction,
+  onChunk: (text: string) => void,
+): Promise<string> {
+  const system = systemPromptFor(extraction);
+  return new Promise((resolve, reject) => {
+    const port = chrome.runtime.connect({ name: "burn-llm" });
+    const timeout = window.setTimeout(() => {
+      port.disconnect();
+      reject(new Error("llm stream timeout"));
+    }, 45_000);
+    port.onMessage.addListener((msg: { type?: string; text?: string; error?: string }) => {
+      if (msg.type === "chunk" && typeof msg.text === "string") {
+        onChunk(msg.text);
+        return;
+      }
+      if (msg.type === "done" && typeof msg.text === "string") {
+        window.clearTimeout(timeout);
+        onChunk(msg.text);
+        resolve(msg.text);
+        port.disconnect();
+        return;
+      }
+      if (msg.type === "error") {
+        window.clearTimeout(timeout);
+        reject(new Error(msg.error ?? "llm stream failed"));
+        port.disconnect();
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      window.clearTimeout(timeout);
+    });
+    port.postMessage({
+      type: "start",
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: "Build Easy Mode for this page. Output OpenUI Lang only." },
+      ],
+    });
+  });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
 }

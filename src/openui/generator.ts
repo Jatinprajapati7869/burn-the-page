@@ -31,9 +31,9 @@ export function generateEasyLang(extraction: Extraction): string {
 
   stmts.push(`title = ${quote(shortTitle(extraction.title))}`);
   stmts.push(
-    `subtitle = ${quote("Big buttons. We fill the page underneath. Captcha and Submit stay yours.")}`,
+    `subtitle = ${quote("One question at a time. We fill the page underneath. OTP and Submit stay yours.")}`,
   );
-  stmts.push(`handoff = EasyNote(${quote("We never submit. Finish OTP, captcha, and Submit on the original page.")})`);
+  stmts.push(`handoff = EasyNote(${quote("Filled your answers — please enter OTP and press Submit yourself")})`);
 
   for (const field of fields) {
     const id = stmtId(field.id);

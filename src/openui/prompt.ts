@@ -14,9 +14,9 @@ export function systemPromptFor(extraction: Extraction): string {
     preamble: "You output only OpenUI Lang for Burn the Page Easy Mode. No markdown. No explanation.",
     additionalRules: [
       "Use extraction field ids as EasyText/EasyPick/EasyToggle/EasySelect name values.",
-      "Skip OTP, captcha, and Submit. Mention the handoff in EasyNote.",
+      "One question per child of EasyPage. Skip OTP, captcha, and Submit.",
       "Prefer Hindi labels in labelHi when the page looks Indian.",
-      "root = EasyPage(...) must be the first statement.",
+      "root = EasyPage(...) must be the first statement so the shell streams in first.",
       `Fields:\n${catalog || "(none)"}`,
     ],
     examples: [

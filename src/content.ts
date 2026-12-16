@@ -1,5 +1,5 @@
 import type { Extraction, FillReport, FillValue } from "./engine/types.ts";
-import { mountOverlay, playBurnVeil, unmountOverlay } from "./overlay/mount.tsx";
+import { mountOverlay, playPageBurn, unmountOverlay } from "./overlay/mount.tsx";
 
 function injectPageApi(): void {
   if (document.getElementById("burn-the-page-api")) return;
@@ -38,14 +38,11 @@ async function startBurn(): Promise<void> {
   if (burning) return;
   burning = true;
   try {
-    playBurnVeil();
-    await new Promise((resolve) => window.setTimeout(resolve, 420));
     const extraction = await callPage<Extraction>("EXTRACT");
+    await playPageBurn();
     mountOverlay({
       extraction,
-      onFill: async (values: Record<string, FillValue>) => {
-        await callPage<FillReport>("FILL", { values });
-      },
+      onFill: async (values: Record<string, FillValue>) => callPage<FillReport>("FILL", { values }),
     });
   } catch (err) {
     console.error("Burn the Page failed", err);

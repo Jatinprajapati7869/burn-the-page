@@ -12,9 +12,16 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
     trace: "off",
   },
-  webServer: {
-    command: "python3 -m http.server 4173 --directory tests/fixtures",
-    port: 4173,
-    reuseExistingServer: true,
-  },
+  webServer: [
+    {
+      command: "python3 -m http.server 4173 --directory tests/fixtures",
+      port: 4173,
+      reuseExistingServer: true,
+    },
+    {
+      command: "node scripts/mock-openai.mjs",
+      port: 4180,
+      reuseExistingServer: true,
+    },
+  ],
 });
