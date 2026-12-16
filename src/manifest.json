@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Burn the Page",
+  "version": "0.1.0",
+  "description": "Any awful web page, burned into the interface it should have been.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Burn the Page"
+  },
+  "commands": {
+    "burn-the-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+B"
+      },
+      "description": "Burn this page into Easy Mode"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["page-api.js"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ]
+}

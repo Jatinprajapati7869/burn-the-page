@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>State Electricity Board — New Connection (fixture)</title>
+  </head>
+  <body>
+    <h1>नया कनेक्शन / New Connection</h1>
+    <form id="connection-form" action="/submit" method="post">
+      <table>
+        <tr>
+          <td>Applicant Name / आवेदक का नाम *</td>
+          <td><input id="applicantName" name="applicantName" required /></td>
+        </tr>
+        <tr>
+          <td>Mobile / मोबाइल *</td>
+          <td><input id="mobile" name="mobile" type="tel" required pattern="[0-9]{10}" /></td>
+        </tr>
+        <tr>
+          <td>Email</td>
+          <td><input id="email" name="email" type="email" required /></td>
+        </tr>
+        <tr>
+          <td>District / जिला *</td>
+          <td>
+            <select id="district" name="district" required>
+              <option value="">----Please Select------</option>
+              <option value="PUNE">Pune</option>
+              <option value="NAGPUR">Nagpur</option>
+              <option value="NASHIK">Nashik</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td>Connection type</td>
+          <td>
+            <label><input type="radio" name="connType" value="DOM" required /> Domestic</label>
+            <label><input type="radio" name="connType" value="COM" /> Commercial</label>
+          </td>
+        </tr>
+        <tr>
+          <td>I agree to the terms</td>
+          <td><input type="checkbox" id="agree" name="agree" required /></td>
+        </tr>
+        <tr>
+          <td>OTP</td>
+          <td><input id="otp" name="otp" maxlength="6" autocomplete="one-time-code" /></td>
+        </tr>
+        <tr>
+          <td>Captcha</td>
+          <td><input id="captcha" name="captcha" placeholder="Enter Captcha" /></td>
+        </tr>
+      </table>
+      <button type="submit" id="submit">Submit</button>
+    </form>
+  </body>
+</html>
