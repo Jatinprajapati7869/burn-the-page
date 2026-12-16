@@ -2,53 +2,65 @@
 
 **Any awful web page, burned into the interface it should have been.**
 
-Wildcard entry for [Burn the Chat](https://www.burnthechat.com/) (OpenUI Buildathon by Thesys). A Manifest V3 Chrome extension: hotkey → the live page chars into embers → an OpenUI Easy Mode panel streams in, one big question at a time → values write back into the form. OTP, captcha, and Submit stay yours. We never submit.
+Wildcard entry for [Burn the Chat](https://www.burnthechat.com/), the OpenUI Buildathon by Thesys. This is a Manifest V3 Chrome extension. Press a hotkey and the live page chars into embers. An OpenUI Easy Mode panel then draws one question at a time. Values write back into the original form. OTP, captcha, and Submit stay on the page. The extension never submits.
 
 ![Burn the Page demo](docs/demo.gif)
 
-Recorded with Playwright on the government-style fixture: fire dissolve, one-question Easy Mode, ApplyFill, then the original page unburned and filled. WebM: [docs/demo.webm](docs/demo.webm). Protean PAN and SRM were live-checked after this polish (overlay mounts; fill engine still writes).
+Playwright recorded this GIF on `tests/fixtures/gov-utility.html`. The clip is the 1.5s fire dissolve, Easy Mode, ApplyFill, then the filled original page. A WebM of the same clip is [docs/demo.webm](docs/demo.webm). After that polish, Playwright filled Protean PAN and SRM IST, and Easy Mode mounted on both.
 
-Architecture (archify): [diagram](docs/architecture.svg) · [interactive](docs/architecture.html) · [notes](docs/architecture.md)
+The pipeline diagram from archify is here:
 
-## Load unpacked (Chrome)
+- [architecture.svg](docs/architecture.svg)
+- [architecture.html](docs/architecture.html)
+- [architecture.md](docs/architecture.md)
 
-1. `npm install && npm run build`
-2. Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → select `dist/`
-3. Open a public form. Press **Alt+Shift+B** (or click the toolbar icon).
-4. Optional: extension **Options** to paste your own OpenAI-compatible API key. Easy Mode then **streams** OpenUI Lang from the model. With no key, a local generator streams the same Lang. Keys stay in `chrome.storage.local`. Never commit them. See `.env.example`.
+## Load unpacked in Chrome
+
+Do this in order.
+
+1. Run `npm install`.
+2. Run `npm run build`.
+3. Open `chrome://extensions`, turn on Developer mode, click Load unpacked, and pick `dist/`.
+4. Open a public form. Press Alt+Shift+B, or click the toolbar icon.
+
+To stream Lang from a model, paste an OpenAI-compatible API key on the extension Options page. The service worker fetches the stream so the page origin does not hit CORS. With no key, a local generator emits the same OpenUI Lang. Keys live in `chrome.storage.local`. Never commit them. See `.env.example`.
 
 ## What it does
 
+The extension has these parts.
+
 | Piece | Role |
 | --- | --- |
-| Burn | ~1.5s 60fps canvas dissolve of the actual page (screenshot or html2canvas), charcoal + embers. |
-| Content script | Isolated world. Injects the page API, mounts Easy Mode after the burn. |
-| Extractor | MAIN world. Walks fillable controls; skips OTP, captcha, password, hidden noise. |
-| OpenUI generation | Streams Lang from a user-pasted key (service worker fetch) or the local generator. Official `@openuidev/react-lang` parser/Renderer. |
-| Renderer overlay | One question per screen, Hindi/English labels, hi-IN then en-IN read-aloud, progress, handoff. |
-| Fill engine | MAIN world. Native setters, React `_valueTracker`, Select2/`jQuery`. Never clicks Submit. |
-| Unburn | Toggle hides Easy Mode so the video can show the original form, now filled. |
+| Burn | Canvas 2D dissolve of a page screenshot (`chrome.tabs.captureVisibleTab`, html2canvas fallback). 1.5s, cell size 7px, charcoal and embers, `requestAnimationFrame`. |
+| Content script | Isolated world. Injects `page-api.js`, then mounts Easy Mode after the burn. |
+| Extractor | MAIN world. Walks fillable controls. Skips OTP, captcha, password, and hidden noise. |
+| OpenUI generation | Streams Lang from the pasted key, or from the local generator. `@openuidev/react-lang` parses and renders it. |
+| Overlay | One question per screen. Hindi and English labels. Read-aloud uses `hi-IN`, then `en-IN`. Progress and a fill handoff. |
+| Fill engine | MAIN world. Native value setters, React `_valueTracker`, Select2 through jQuery. Never clicks Submit. |
+| Unburn | Toggle hides Easy Mode so the filled original form is visible. |
 
 ## Tests
 
-Playwright loads the unpacked `dist/` extension (headed Chromium — Chrome 137+ dropped `--load-extension`).
+Chrome 137 dropped `--load-extension` for headless Chrome. Playwright loads `dist/` in headed Chromium with a unique `userDataDir`.
 
 ```bash
 npm test
 ```
 
-- Local fixtures: native government-style form + React-controlled admission form.
-- Live spike: Protean PAN, SRM IST application, DemoQA practice form (fill engine).
-- Live overlay smoke: PAN and SRM Easy Mode after the burn.
-- Demo path: burn canvas → wizard → ApplyFill → handoff → unburn.
-- Mock SSE: recorded OpenUI Lang stream without a real key.
-- Demo GIF: `tests/demo-record.spec.ts` writes `docs/demo.gif` and `docs/demo.webm`.
+The suite covers these cases.
 
-Honest per-form results live in [plan.md](plan.md).
+- Native fixture `tests/fixtures/gov-utility.html` and React fixture `tests/fixtures/react-admission.html`.
+- Fill engine on Protean PAN, SRM IST, and DemoQA.
+- Overlay smoke on PAN and SRM. Easy Mode mounts after the burn.
+- Wizard, handoff, and unburn on the native fixture.
+- Mock OpenAI SSE on `127.0.0.1:4180` that replays `tests/fixtures/recorded-stream.lang`.
+- `tests/demo-record.spec.ts` writes `docs/demo.gif` and `docs/demo.webm`.
 
-## Skills vendored here
+Pass or fail per form is in [plan.md](plan.md).
 
-Copies under `.cursor/skills/` (licenses in `THIRD_PARTY.md`): Matt Pocock skills, poteto pstack, archify.
+## Skills in this repo
+
+Copies are under `.cursor/skills/`. Licenses are in `THIRD_PARTY.md`. The copies are Matt Pocock skills, poteto pstack, and archify.
 
 ## License
 
