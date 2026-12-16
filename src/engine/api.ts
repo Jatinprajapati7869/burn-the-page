@@ -25,7 +25,11 @@ export function installApi(target: Window & { __BURN_THE_PAGE__?: BurnThePageApi
       target.postMessage({ id: data.id, ok: !error, payload, error }, "*");
     };
     if (data.type === "EXTRACT") {
-      reply(api.extract());
+      try {
+        reply(api.extract());
+      } catch (err) {
+        reply(undefined, String(err));
+      }
       return;
     }
     if (data.type === "FILL") {

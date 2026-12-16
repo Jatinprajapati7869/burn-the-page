@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Burn the Page</title>
+    <style>
+      body { font: 16px/1.4 system-ui; max-width: 36rem; margin: 2rem auto; color: #1a120c; background: #fff6ea; }
+      label { display: block; font-weight: 700; margin: 1rem 0 0.3rem; }
+      input { width: 100%; font: inherit; padding: 0.6rem; border: 2px solid #1a120c; border-radius: 10px; }
+      button { margin-top: 1rem; font: inherit; font-weight: 800; padding: 0.7rem 1rem; border-radius: 12px; border: 0; background: #ff5a1f; color: #fff; }
+      .hint { color: #5c4638; }
+    </style>
+  </head>
+  <body>
+    <h1>Burn the Page</h1>
+    <p class="hint">Paste your own key. Nothing is hardcoded. With no key, Easy Mode uses the local OpenUI Lang generator so the demo cannot break.</p>
+    <form id="form">
+      <label for="apiKey">API key</label>
+      <input id="apiKey" type="password" autocomplete="off" />
+      <label for="baseUrl">Base URL</label>
+      <input id="baseUrl" placeholder="https://api.openai.com/v1" />
+      <label for="model">Model</label>
+      <input id="model" placeholder="gpt-4o-mini" />
+      <button type="submit">Save</button>
+    </form>
+    <p id="status" class="hint"></p>
+    <script src="./options.js"></script>
+  </body>
+</html>

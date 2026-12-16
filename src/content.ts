@@ -1,13 +1,11 @@
-import type { FillValue } from "./engine/types.ts";
+import type { Extraction, FillReport, FillValue } from "./engine/types.ts";
+import { mountOverlay, playBurnVeil, unmountOverlay } from "./overlay/mount.tsx";
 
 function injectPageApi(): void {
   if (document.getElementById("burn-the-page-api")) return;
   const script = document.createElement("script");
   script.id = "burn-the-page-api";
   script.src = chrome.runtime.getURL("page-api.js");
-  script.addEventListener("error", () => {
-    console.error("Burn the Page: failed to inject page-api.js");
-  });
   (document.head ?? document.documentElement).appendChild(script);
 }
 
@@ -15,24 +13,53 @@ injectPageApi();
 
 type PageResponse = { id: string; ok: boolean; payload?: unknown; error?: string };
 
-function callPage<T>(type: "EXTRACT" | "FILL" | "BURN", extra?: Record<string, unknown>): Promise<T> {
+function callPage<T>(type: "EXTRACT" | "FILL", extra?: Record<string, unknown>): Promise<T> {
   const id = crypto.randomUUID();
   return new Promise((resolve, reject) => {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as PageResponse | undefined;
-      if (!data || data.id !== id) return;
+      if (!data || data.id !== id || typeof data.ok !== "boolean") return;
       window.removeEventListener("message", onMessage);
       if (data.ok) resolve(data.payload as T);
       else reject(new Error(data.error ?? "page-api failed"));
     };
     window.addEventListener("message", onMessage);
     window.postMessage({ source: "burn-the-page", id, type, ...extra }, "*");
-    setTimeout(() => {
+    window.setTimeout(() => {
       window.removeEventListener("message", onMessage);
       reject(new Error("page-api timeout"));
     }, 20_000);
   });
 }
+
+let burning = false;
+
+async function startBurn(): Promise<void> {
+  if (burning) return;
+  burning = true;
+  try {
+    playBurnVeil();
+    await new Promise((resolve) => window.setTimeout(resolve, 420));
+    const extraction = await callPage<Extraction>("EXTRACT");
+    mountOverlay({
+      extraction,
+      onFill: async (values: Record<string, FillValue>) => {
+        await callPage<FillReport>("FILL", { values });
+      },
+    });
+  } catch (err) {
+    console.error("Burn the Page failed", err);
+    throw err;
+  } finally {
+    burning = false;
+  }
+}
+
+window.addEventListener("message", (event: MessageEvent) => {
+  const data = event.data as { source?: string; type?: string } | undefined;
+  if (!data || data.source !== "burn-the-page" || data.type !== "BURN") return;
+  void startBurn();
+});
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || typeof message !== "object" || !("type" in message)) return;
@@ -46,7 +73,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "BURN") {
-    void callPage("BURN").then(sendResponse).catch((err: unknown) => sendResponse({ error: String(err) }));
+    void startBurn().then(() => sendResponse({ ok: true })).catch((err: unknown) => sendResponse({ error: String(err) }));
     return true;
+  }
+  if (message.type === "CLOSE") {
+    unmountOverlay();
+    sendResponse({ ok: true });
   }
 });

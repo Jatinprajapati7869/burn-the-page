@@ -15,7 +15,9 @@ await esbuild.build({
   outfile: "dist/content.js",
   format: "iife",
   target: ["chrome114"],
+  jsx: "automatic",
   sourcemap: true,
+  define: { "process.env.NODE_ENV": '"production"' },
   logLevel: "info",
 });
 
@@ -52,4 +54,15 @@ await esbuild.build({
   logLevel: "info",
 });
 
+await esbuild.build({
+  absWorkingDir: root,
+  entryPoints: ["src/options/options.ts"],
+  bundle: true,
+  outfile: "dist/options.js",
+  format: "iife",
+  target: ["chrome114"],
+  logLevel: "info",
+});
+
 cpSync(resolve(root, "src/manifest.json"), resolve(dist, "manifest.json"));
+cpSync(resolve(root, "src/options/index.html"), resolve(dist, "options.html"));
