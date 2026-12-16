@@ -133,7 +133,7 @@ const TalkStrip = defineComponent({
     subtitle: z.string(),
     search: TalkSearch.ref,
     chapters: z.array(TalkChapter.ref),
-    clip: TalkClip.ref,
+    clip: z.optional(TalkClip.ref),
   }),
   component: ({ props, renderNode }) => {
     const streaming = useIsStreaming();
@@ -148,12 +148,18 @@ const TalkStrip = defineComponent({
         </header>
         {renderNode(props.search)}
         <div className="talk-chapters">
+          {streaming && chapters.length === 0 ? (
+            <div className="talk-skeletons" role="status" aria-label="Writing chapters">
+              {Array.from({ length: 8 }, (_, index) => (
+                <div key={index} className="talk-skeleton" />
+              ))}
+            </div>
+          ) : null}
           {chapters.map((node, index) => (
             <div key={index}>{renderNode(node)}</div>
           ))}
-          {streaming && chapters.length === 0 ? <p className="talk-status">Chapters streaming in…</p> : null}
         </div>
-        {renderNode(props.clip)}
+        {props.clip ? renderNode(props.clip) : null}
       </div>
     );
   },

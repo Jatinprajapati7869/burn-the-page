@@ -1,6 +1,4 @@
-import { clipWindow } from "../talk/chapters.ts";
 import { groundTalkLang } from "../talk/ground-lang.ts";
-import { formatTimestamp } from "../talk/time.ts";
 import type { TalkExtraction } from "../talk/types.ts";
 
 export function instantTalkLang(extraction: TalkExtraction): string {
@@ -22,30 +20,32 @@ export function progressiveTalkLang(extraction: TalkExtraction, streamed: string
       chapters.push(line);
     }
   }
+  chapters.sort((a, b) => chapterStartSec(a) - chapterStartSec(b));
   const ids = chapters.map((_, index) => `ch${index}`);
   const renamed = chapters.map((line, index) => line.replace(/^[A-Za-z_]\w*/, `ch${index}`));
   const title = modelTitle ?? `title = ${quote(shortTitle(extraction.title))}`;
+  const root = modelClip
+    ? `root = TalkStrip(title, subtitle, search, [${ids.join(", ")}], clip)`
+    : `root = TalkStrip(title, subtitle, search, [${ids.join(", ")}])`;
   return [
-    `root = TalkStrip(title, subtitle, search, [${ids.join(", ")}], clip)`,
+    root,
     title,
     `subtitle = ${quote("Tap a chapter. The real player jumps there.")}`,
     `search = TalkSearch("query", ${quote("Search the talk")})`,
     ...renamed,
-    modelClip ?? defaultClip(extraction),
+    ...(modelClip ? [modelClip] : []),
     "",
   ].join("\n");
 }
 
-export function chapterStartsFromLang(lang: string): number[] {
-  return [...lang.matchAll(/TalkChapter\("(?:\\.|[^"\\])*", "(?:\\.|[^"\\])*",\s*([0-9.]+)/g)].map((match) => Number(match[1]));
+function chapterStartSec(line: string): number {
+  const match = line.match(/TalkChapter\("(?:\\.|[^"\\])*", "(?:\\.|[^"\\])*",\s*(-?\d+(?:\.\d+)?)/);
+  const start = match ? Number(match[1]) : Number.POSITIVE_INFINITY;
+  return Number.isFinite(start) ? start : Number.POSITIVE_INFINITY;
 }
 
-function defaultClip(extraction: TalkExtraction): string {
-  const clip = clipWindow(extraction.lines);
-  const start = clip?.startSec ?? extraction.lines[0]?.startSec ?? 0;
-  const end = clip?.endSec ?? start + 30;
-  const label = `Loop: ${formatTimestamp(start)} to ${formatTimestamp(end)}`;
-  return `clip = TalkClip(${quote(label)}, ${num(start)}, ${num(end)}, @Loop(${num(start)}, ${num(end)}))`;
+export function chapterStartsFromLang(lang: string): number[] {
+  return [...lang.matchAll(/TalkChapter\("(?:\\.|[^"\\])*", "(?:\\.|[^"\\])*",\s*([0-9.]+)/g)].map((match) => Number(match[1]));
 }
 
 function shortTitle(title: string): string {
@@ -55,8 +55,4 @@ function shortTitle(title: string): string {
 
 function quote(value: string): string {
   return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, " ")}"`;
-}
-
-function num(value: number): string {
-  return String(Math.round(value * 1000) / 1000);
 }

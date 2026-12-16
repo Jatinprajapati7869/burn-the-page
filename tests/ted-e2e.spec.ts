@@ -17,6 +17,7 @@ async function talkVideoTime(page: Page): Promise<{ t: number; paused: boolean; 
 }
 
 test("TED Amy Cuddy: hotkey, chapters, search, seek within 2s, loop", async () => {
+  test.setTimeout(90_000);
   const videoDir = fs.mkdtempSync(path.join(os.tmpdir(), "btp-ted-video-"));
   const context = await launchExtension({ videoDir });
   const page = await context.newPage();

@@ -20,12 +20,18 @@ test("fixture: burn, chapters, search, seek, loop", async () => {
   const host = await waitForTalk(page);
   await expect(host.locator(".talk-search-input")).toBeVisible();
   const chapters = host.locator(".talk-chapter");
+  if ((await chapters.count()) === 0) {
+    await expect(host.locator(".talk-skeleton").first()).toBeVisible();
+    await expect(host.locator(".talk-clip")).toHaveCount(0);
+  }
   await expect.poll(async () => chapters.count()).toBeGreaterThan(0);
   const streamingAtFirst = await host.getAttribute("data-streaming");
   const firstMs = Number(await host.getAttribute("data-first-chapter-ms") ?? "0");
   expect(firstMs).toBeGreaterThan(0);
   await expect(host).toHaveAttribute("data-streaming", "false", { timeout: 25_000 });
   await expect.poll(async () => chapters.count()).toBeGreaterThan(1);
+  await expect(host.locator(".talk-clip")).toBeVisible();
+  await expect(host.locator(".talk-skeleton")).toHaveCount(0);
   const totalMs = Number(await host.getAttribute("data-stream-ms") ?? "0");
   expect(totalMs).toBeGreaterThanOrEqual(firstMs);
   expect(streamingAtFirst === "true" || firstMs < totalMs).toBe(true);

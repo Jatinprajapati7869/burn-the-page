@@ -1,5 +1,6 @@
 import { nearestLine } from "./ground.ts";
 import { formatTimestamp } from "./time.ts";
+import { tightenTitle } from "./titles.ts";
 import type { TranscriptLine } from "./types.ts";
 
 const CHAPTER_RE =
@@ -37,7 +38,8 @@ export function groundTalkLang(lang: string, lines: TranscriptLine[]): string {
       }
       used.add(key);
       const t = num(line.startSec);
-      out.push(indent + id + ' = TalkChapter("' + title + '", "' + formatTimestamp(line.startSec) + '", ' + t + ", @Seek(" + t + "))");
+      const tight = tightenTitle(title.replace(/\\"/g, '"').replace(/\\\\/g, "\\"), line.text).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+      out.push(indent + id + ' = TalkChapter("' + tight + '", "' + formatTimestamp(line.startSec) + '", ' + t + ", @Seek(" + t + "))");
       continue;
     }
     const clip = raw.match(CLIP_RE);

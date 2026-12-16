@@ -97,15 +97,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 // the talk itself. Gives up after maxMs so a stuck ad never blocks the burn.
 async function waitOutPreroll(maxMs = 30_000): Promise<void> {
   const started = Date.now();
-  let sawAd = false;
   let clearSince = 0;
   while (Date.now() - started < maxMs) {
     skipPreroll();
     const ad = prerollShowing();
-    if (ad) sawAd = true;
     const talk = pickTalkVideo();
     if (!ad && talk && talk.paused && talk.currentTime < 11) void talk.play().catch(() => undefined);
-    const talkReady = Boolean(talk && !talk.paused && talk.currentTime >= 11);
+    const needsBumper = Boolean(talk && Number.isFinite(talk.duration) && talk.duration >= 60);
+    const talkReady = Boolean(talk && (!needsBumper || (!talk.paused && talk.currentTime >= 11)));
     if (!ad && talkReady) {
       if (!clearSince) clearSince = Date.now();
       if (Date.now() - clearSince > 300) return;

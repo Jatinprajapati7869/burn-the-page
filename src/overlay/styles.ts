@@ -54,6 +54,7 @@ export const OVERLAY_CSS = `
   margin: 4px 0 8px; flex: 1; min-height: 0; overflow: hidden; align-content: start;
 }
 .talk-chapters > div { display: flex; min-width: 0; animation: talk-chapter-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.talk-chapters > .talk-skeletons { display: flex; flex-direction: column; animation: none; }
 .talk-chapters > div:nth-child(2) { animation-delay: 70ms; }
 .talk-chapters > div:nth-child(3) { animation-delay: 140ms; }
 .talk-chapters > div:nth-child(4) { animation-delay: 210ms; }
@@ -91,14 +92,13 @@ export const OVERLAY_CSS = `
 .talk-hit mark { background: #ffe08a; color: #1a120c; padding: 0 2px; }
 .talk-status, .talk-player-status { margin: 6px 0 0; font-size: 12px; color: #f0d0b0; flex: none; }
 .talk-hit { width: 100%; padding: 5px 8px; }
-.talk-loading {
-  display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 10px 12px;
-  border: 1px dashed #8a4526; border-radius: 10px; color: #ffd2b0; font-size: 13px; flex: none;
+.talk-skeletons { display: flex; flex-direction: column; gap: 5px; }
+.talk-skeleton {
+  height: 36px; border-radius: 9px;
+  background: linear-gradient(90deg, #3d1c10 0%, #5a2a16 45%, #3d1c10 100%);
+  background-size: 200% 100%;
+  animation: talk-shimmer 1.2s ease-in-out infinite;
 }
-.talk-loading-flame {
-  width: 10px; height: 10px; border-radius: 50%; background: #ff5a1f; flex: none;
-  box-shadow: 0 0 12px 4px rgba(255, 120, 40, 0.55); animation: talk-pulse 1s ease-in-out infinite;
-}
-@keyframes talk-pulse { 0%, 100% { transform: scale(0.8); opacity: 0.7; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes talk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .talk-head { flex: none; }
 `;

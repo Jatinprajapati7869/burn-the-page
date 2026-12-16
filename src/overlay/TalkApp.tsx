@@ -175,12 +175,6 @@ export function TalkApp({ extraction, onSeek, onLoop, onStatus, onClose }: Props
             {hindi ? "बंद" : "Close"}
           </button>
         </div>
-        {streaming && chapterStarts.length === 0 ? (
-          <div className="talk-loading" role="status">
-            <span className="talk-loading-flame" aria-hidden="true" />
-            {hindi ? "ट्रांसक्रिप्ट से अध्याय बन रहे हैं…" : "Writing chapters from the transcript…"}
-          </div>
-        ) : null}
         <Renderer
           library={talkLibrary}
           response={lang || null}

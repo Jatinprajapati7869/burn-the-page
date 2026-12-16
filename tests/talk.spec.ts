@@ -9,6 +9,7 @@ import { applySeek, shouldWrapLoop } from "../src/talk/seek.ts";
 import { formatTimestamp, parseTimestamp } from "../src/talk/time.ts";
 import { chapterStartsFromLang, progressiveTalkLang } from "../src/openui/progressive.ts";
 import { generateTalkLang } from "../src/openui/talk-generator.ts";
+import { tightenTitle } from "../src/talk/titles.ts";
 import type { TalkExtraction } from "../src/talk/types.ts";
 import fs from "node:fs";
 import path from "node:path";
@@ -122,14 +123,44 @@ test("progressive lang shows search before any chapter, then one chapter at a ti
   };
   const empty = progressiveTalkLang(extraction, "");
   expect(empty).toContain("TalkSearch(");
-  expect(empty).toContain("[], clip)");
+  expect(empty).not.toContain("TalkClip(");
+  expect(empty).toContain("[])");
   expect(chapterStartsFromLang(empty)).toEqual([]);
   const full = generateTalkLang(extraction);
   const firstChapterLine = full.split("\n").find((line) => line.includes("TalkChapter("))!;
   const one = progressiveTalkLang(extraction, firstChapterLine);
   expect(chapterStartsFromLang(one)).toHaveLength(1);
+  expect(one).not.toContain("TalkClip(");
   const all = progressiveTalkLang(extraction, full);
   expect(chapterStartsFromLang(all).length).toBeGreaterThan(1);
+  expect(all).toContain("TalkClip(");
+});
+
+test("chapters render in time order even if the model emits them late", () => {
+  const extraction: TalkExtraction = {
+    url: "http://fixture",
+    title: "Amy Cuddy",
+    durationSec: 1242,
+    source: "fixture",
+    lines: [
+      { startSec: 1077, text: "Fake it till you become it." },
+      { startSec: 1152, text: "Tiny tweaks can lead to big changes." },
+    ],
+  };
+  const shuffled = [
+    'late = TalkChapter("Tiny tweaks", "19:12", 1152, @Seek(1152))',
+    'early = TalkChapter("Fake it till you become it", "17:57", 1077, @Seek(1077))',
+  ].join("\n");
+  const lang = progressiveTalkLang(extraction, shuffled);
+  expect(chapterStartsFromLang(lang)).toEqual([1077, 1152]);
+  expect(lang.indexOf("17:57")).toBeLessThan(lang.indexOf("19:12"));
+});
+
+test("tightenTitle replaces clipped and vague names without inventing times", () => {
+  expect(tightenTitle("Can you fake it", "Can you fake it till you become it")).toMatch(/fake it/i);
+  expect(tightenTitle("It feels fake", "It feels fake because you have not become it yet")).not.toMatch(/it feels fake/i);
+  expect(tightenTitle("The handshake at Number 10", "Narrator: Here they are arriving at Number 10.")).toBe("The handshake at Number 10");
+  expect(tightenTitle("Handshake", "Number 10")).toBe("Handshake");
 });
 
 test("chapterAtTime follows playback, not the last tap", () => {

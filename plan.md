@@ -48,18 +48,18 @@ TED: talk player is a same-origin `video` with a blob source, duration ~1246s. A
 
 ## Proven
 
-This environment had no Mistral or OpenAI key, so the live TED run used the local transcript-backed generator. Streaming and layout are the same path the model uses: an instant TalkStrip with search and a loop chip, then one TalkChapter line at a time. `npx tsc --noEmit` is clean. `npm test`: 21 passed, 6 skipped (retired PAN live cases).
+This environment had no Mistral or OpenAI key, so the live TED run used the local transcript-backed generator. Streaming and layout are the same path the model uses: an instant TalkStrip with search, skeleton rows while chapters stream, and a loop chip only after a real clip line arrives. `npx tsc --noEmit` is clean. `npm test`: 23 passed, 6 skipped (retired PAN live cases).
 
 Live TED Amy Cuddy, 1280x800, local generator (`data-lang-source=local`):
 
-- First chapter: 1944ms from hotkey (38ms after overlay mount). Stream done: 4845ms from hotkey (2265ms after mount). 12 chapter chips.
+- First chapter: 14007ms from hotkey (36ms after overlay mount). Stream done: 15319ms from hotkey (1602ms after mount). The extra wait is the TED bumper (about 11s of talk time) before the burn captures.
 - Seek to the Number 10 handshake chapter: seekSec 71.989, currentTime 71.989, delta 0s, playing.
-- Loop 75.338 to 192.066. Wrap set currentTime to end + 0.2s; player returned to 75.340. Active chip followed currentTime (71.989, the 01:12 chapter that contains 01:15).
-- Last chapter, search, and loop sit inside the 1280x800 viewport. Header, `#transcript`, and recommendations are hidden. Player stays. The burn eats the right column first so the rail rises from embers.
+- Loop 75.338 to 192.066. Wrap set currentTime to end + 0.2s; player returned to 75.338. Active chip followed currentTime (71.989, the 01:12 chapter that contains 01:15).
+- Chapters sort by startSec even if the model emits a later chapter first. Vague or clipped titles are tightened from the grounded cue. Times are never invented.
 
-Fixture overlay test also checks first-chapter-ms, stream-ms, seek within 2s, loop wrap, and active highlight.
+Fixture overlay test also checks first-chapter-ms, stream-ms, seek within 2s, loop wrap, active highlight, skeleton while empty, and no loop button until a clip exists.
 
-Earlier live model run on another box (DeepSeek V4.1 Flash `deepseek-v4-1-flash-1017`, high): 12 real titles, all on real cues, seek delta 0.33s, 18 passed 6 skipped. That was commit `39baec8`.
+Live model on another box (DeepSeek V4.1 Flash `deepseek-v4-1-flash-1017`, high): 12 real titles streamed one by one, seek delta 0.33s, loop wrap, highlight follows playback, 21 passed 6 skipped. That was commit `d83381c`.
 
 ## Done
 
