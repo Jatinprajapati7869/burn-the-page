@@ -111,7 +111,7 @@ test.describe("fill engine", () => {
   });
 });
 
-test.describe("live public forms", () => {
+test.describe.skip("live public forms", () => {
   test("Protean PAN application (Indian government)", async () => {
     const context = await launchExtension();
     const page = await context.newPage();

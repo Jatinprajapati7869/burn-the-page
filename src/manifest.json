@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Burn the Page",
-  "version": "0.1.0",
-  "description": "Any awful web page, burned into the interface it should have been.",
+  "name": "Burn the Talk",
+  "version": "0.2.0",
+  "description": "Burn a 20-minute talk into its chapters. Tap one and the video jumps there.",
   "permissions": ["storage", "activeTab"],
   "host_permissions": ["<all_urls>"],
   "background": {
@@ -11,14 +11,14 @@
   },
   "options_page": "options.html",
   "action": {
-    "default_title": "Burn the Page"
+    "default_title": "Burn the Talk"
   },
   "commands": {
-    "burn-the-page": {
+    "burn-the-talk": {
       "suggested_key": {
         "default": "Alt+Shift+B"
       },
-      "description": "Burn this page into Easy Mode"
+      "description": "Burn this talk into chapters"
     }
   },
   "content_scripts": [

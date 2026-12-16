@@ -1,8 +1,8 @@
-# Burn the Page plan
+# Burn the Talk plan
 
 Wildcard entry for [Burn the Chat](https://www.burnthechat.com/), the OpenUI Buildathon by Thesys. Ship by the evening of 19 Dec 2026 IST. Submissions close 21 Dec 2026, 1:29 PM IST.
 
-Any awful web page, burned into the interface it should have been.
+Burn a 20-minute talk into its chapters. Tap one and the video jumps there.
 
 Architecture from archify:
 
@@ -12,84 +12,84 @@ Architecture from archify:
 
 Demo:
 
-- [docs/demo.gif](docs/demo.gif)
+- [docs/demo.gif](docs/demo.gif) (local TED-style fixture)
 - [docs/demo.webm](docs/demo.webm)
+- [docs/talk-demo.webm](docs/talk-demo.webm) (live TED Amy Cuddy Playwright recording)
+
+Beat screenshots: [talk-1-ted.png](docs/talk-1-ted.png) through [talk-6-loop.png](docs/talk-6-loop.png).
 
 ## Goal
 
-A Manifest V3 Chrome extension. Hotkey starts a 1.5s fire dissolve of the live page. OpenUI Easy Mode then draws one question per screen. The fill engine writes values. It stops before OTP, captcha, and Submit. Unburn shows the original filled page.
+A Manifest V3 Chrome extension. Open a TED talk and its transcript. Alt+Shift+B burns the page. OpenUI streams a chapter strip under the player. Tap a chapter to seek the real player. Search highlights transcript lines. A clip loops a grounded range. Never invent timestamps. Never submit forms. Form-fill Easy Mode is not the product.
 
-OpenUI does real work. Lang streams from a model or from the local generator. `@openuidev/react-lang` `Renderer` draws the panel. `@ApplyFill()` and form state drive the fill engine.
+OpenUI does real work. The model (or the local generator) emits `TalkStrip` Lang. `@openuidev/react-lang` `Renderer` draws the chips. `@Seek` and `@Loop` drive the live player.
 
 ## Demo storyboard
 
 The camera path is this sequence.
 
-1. Open a public form such as Protean PAN or the SRM IST application.
-2. Press `Alt+Shift+B`.
-3. The actual page chars into embers for 1.5s.
-4. Easy Mode appears with large type, a Hindi toggle, `hi-IN` then `en-IN` speech, and a progress mark.
-5. One question at a time. ApplyFill writes the live fields. Handoff text is "Filled N fields. Enter OTP and press Submit yourself."
-6. Unburn shows the filled form.
+1. Open [Amy Cuddy, Your body language may shape who you are](https://www.ted.com/talks/amy_cuddy_your_body_language_may_shape_who_you_are) (~21 min) and click Read transcript.
+2. Press Alt+Shift+B.
+3. The page chars into embers for 1.5s.
+4. A chapter strip streams in under the player. Example: The handshake at Number 10 (01:12), plus a search box.
+5. Type `power pose`. Matching lines light up.
+6. Tap a chapter. The TED player currentTime is within 2s of that cue and playing.
+7. Tap Clip 01:15 to 03:12. The player loops that range.
+
+## Spec notes (re-read 16 Dec 2026)
+
+Burn the Chat Wildcard: live demo, OpenUI as the UI or inference format, judged on originality, real demo, audience reaction. A ~1 minute video of the real thing. React renderer is allowed on Wildcard.
+
+OpenUI Lang 1.0: `defineComponent`, `defineAction`, `createLibrary`, `<Renderer onAction />`. Custom actions such as `@Seek` and `@Loop` are handled in `onAction`. One action needs no wrapper.
+
+TED: talk player is a same-origin `video` with a blob source, duration ~1246s. An ad video (~15s) can sit beside it. Pick the video with duration over 60s. Native `currentTime = 75; play()` seeks and plays. Transcript lives in `__NEXT_DATA__.props.pageProps.transcriptData.translation.paragraphs[].cues[]` (`time` in ms, `text`). After Read transcript, timestamp `button`s such as 01:15 and 03:12 exist. Cue 01:15 in the UI is the Number 10 handshake paragraph (71.989s in the JSON).
+
+## Proven (this pivot, run on 16 Dec 2026)
+
+`npm test`: 18 passed, 6 skipped, 0 failed. Typecheck clean.
+
+Skipped tests are retired PAN / Easy Mode live pages, not this product.
+
+Unit coverage in `tests/talk.spec.ts`: timestamp parse, TED `__NEXT_DATA__` extract, chapter grounding (every chapter time maps to a real cue), search for "power pose", loop wrap, `applySeek`.
+
+Fixture E2E in `tests/talk-overlay.spec.ts`: burn, chapters, search highlight, seek, loop.
+
+Live TED E2E in `tests/ted-e2e.spec.ts` on the real Amy Cuddy page. Measured:
+
+- Seek: `seekSec=71.989`, `currentTime=71.989`, `delta=0`, `paused=false`, `duration=1246.066911111111`
+- Loop: `start=75.338`, `end=192.066`, `afterWrap=75.338`
+
+Those times are real transcript cues (01:12 and 01:15 to 03:12), not invented.
+
+Lang source in this environment: local generator. No `MISTRAL_API_KEY` was present. The live stream path is the same as before. Paste a key on Options to hit DeepSeek V4.1 Flash at `https://api.mistral.ai/v1`.
 
 ## Done
 
-- [x] Read Burn the Chat Wildcard rules and the OpenUI Lang 1.0, Renderer, and `defineAction` docs from the source, not from memory.
-- [x] Created the Origin draft repo. Merged the spike to `main`.
-- [x] Vendored Matt Pocock, pstack, and archify skills into `.cursor/skills/` (see `THIRD_PARTY.md`).
-- [x] Fill engine extracts and fills three public forms. Playwright loads the unpacked extension.
-- [x] Per-form results table in this file.
-- [x] Canvas page burn (1.5s), one-question overlay, Hindi and speech, unburn, model stream, mock SSE, demo GIF.
+- [x] Pivot product, README, and plan off form-fill Easy Mode.
+- [x] Transcript parse from TED `__NEXT_DATA__` and DOM timestamps.
+- [x] Chapter grounding, search, seek, loop.
+- [x] OpenUI `TalkStrip` library, local generator, live stream path.
+- [x] Overlay under the player. Hindi toggle and read-aloud kept.
+- [x] Unit tests plus fixture E2E plus live TED E2E with measured numbers.
 
-## Spike and polish table
+## Left
 
-The spike is GO. After polish, the fill engine passes on PAN, SRM, and DemoQA. Overlay smoke passes on PAN and SRM (Easy Mode mounts after the burn). Full wizard and GIF are on the government fixture.
+1. YouTube watch pages: transcript panel plus the html5 video. Stretch only. A parser stub exists in `src/talk/parse.ts`.
+2. A second recorded clip on live TED if judges want the named URL on camera (Playwright `docs/talk-demo.webm` is the current recording).
+3. Finer burn cells if the 4K capture looks coarse.
+4. Live model smoke against DeepSeek V4.1 Flash once a Mistral key is on the Options page.
 
-| Form | URL | Fill engine | Overlay after polish |
-| --- | --- | --- | --- |
-| Protean PAN | https://www.onlineservices.proteantech.in/paam/endUserRegisterContact.html | pass | pass (burn and Easy Mode progress visible) |
-| SRM IST application | https://applications.srmist.edu.in/ | pass | pass (burn and Easy Mode progress visible) |
-| DemoQA practice form | https://demoqa.com/automation-practice-form | pass | not re-run as overlay |
-| Local native fixture | `tests/fixtures/gov-utility.html` | pass | pass (wizard, handoff, unburn, GIF) |
-| Local React fixture | `tests/fixtures/react-admission.html` | pass | fill-only |
+## Risks
 
-## Live model test (16 Dec 2026)
-
-First live run with a real key, through Mistral at `https://api.mistral.ai/v1`. The key was set in `chrome.storage.local` at runtime and never written to disk.
-
-Model timings below are from direct API calls with the extension's own system prompt, two runs each where noted. TTFT is time to first text.
-
-| Model | Reasoning | PAN TTFT / total | Gov fixture TTFT / total | Lang parses | Notes |
-| --- | --- | --- | --- | --- | --- |
-| deepseek-v4-1-flash-1017 | high | 1.2 to 1.4s / 4.6 to 5.3s | 1.6 to 1.8s / 2.4 to 2.7s | yes | Correct field ids on every run. Thinking arrives as separate content parts and is dropped. |
-| deepseek-v4-1-flash-1017 | off | 0.4 to 0.6s / 2.3 to 2.7s | 0.4s / 1.2 to 1.7s | yes | Fastest. Once invented ids for the two PAN selects before the prompt fix. |
-| mistral-medium-latest | off | 0.5 to 0.9s / 9.8 to 10.3s | 0.6 to 0.8s / 3.4 to 3.8s | yes | In the extension, the PAN category question got the application type options, so category stayed empty. |
-| mistral-small-latest | off | 1.5s / 6.8s | 0.6s / 2.3s | yes | Invented field ids on some runs. Same PAN category mix-up. DemoQA hobbies merged into one question. |
-| mistral-large-latest | default (thinks) | none / 20s, stream ended in error | 37 to 57s / 39 to 60s | PAN no | Too slow. PAN fell back to the local generator after the 45s timeout. |
-
-In the extension, DeepSeek V4.1 Flash with reasoning `high` on the PAN form: hotkey worked, burn played, Lang came from the model (console says `Lang source: model`), 10 questions, 10 fields filled, 0 submits. Same model on the local fixture filled 6 of 6 and on DemoQA filled 12, with 0 submits.
-
-Fixes from the live test:
-
-- Thinking parts from reasoning models were turned into `[object Object]` text in front of the Lang. They are skipped now, and `<think>` blocks are removed.
-- `reasoning_effort` is an optional Options field, off by default. If a provider rejects it, the request is retried without it.
-- The PAN cookie banner sits at z-index 2147483647 and covered the Easy Mode buttons. The overlay and burn canvas now use the browser top layer.
-- Playwright's Chromium left the suggested Alt+Shift+B shortcut unset. The content script now also listens for Alt+Shift+B.
-- Fields in hidden sections, like the PAN resume tab, were asked as questions. They are marked not visible and left out of Easy Mode. The fill engine still sees them.
-- The prompt now says to copy field ids exactly.
-- The overlay marks `data-lang-source` as `model`, `local`, or `local-fallback`.
-
-## Next
-
-1. Record a second clip on live PAN for a named government URL on camera.
-2. Smaller burn cells or WebGL if the pixel-char look is too coarse on a 4K capture.
-3. Hindi copy for PAN and SRM labels that the heuristic map misses.
+- TED cookie banners and preroll ads. Seek targets the long video (duration over 60s), not the 15s ad. TED chrome can still paint an ad overlay on top of the talk.
+- Transcript panel starts closed. The demo clicks Read transcript first. Extract still works from `__NEXT_DATA__` without the panel.
+- No MISTRAL_API_KEY in this environment. Live model stream is untested here. Tests use the mock SSE and the local generator.
+- Related-talk duration badges look like timestamps. Extract ignores `/talks/` links that are not cue buttons.
+- TED's custom time label can lag the native `video.currentTime` we write. The E2E asserts the media element, not the painted label.
 
 ## Cut
 
-These are out of scope.
-
-Login and OTP automation, auto-submit, multi-page wizards, Firefox, accounts, backend.
+Form-fill Easy Mode as the product, PAN autofill demos, login automation, auto-submit, Firefox.
 
 ## Skills
 

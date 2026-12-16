@@ -1,5 +1,5 @@
-import type { Extraction, FillReport, FillValue } from "./engine/types.ts";
-import { mountOverlay, playPageBurn, unmountOverlay } from "./overlay/mount.tsx";
+import { mountTalkOverlay, playPageBurn, unmountOverlay } from "./overlay/mount.tsx";
+import type { PlayerStatus, TalkExtraction } from "./talk/types.ts";
 
 function injectPageApi(): void {
   if (document.getElementById("burn-the-page-api")) return;
@@ -13,7 +13,7 @@ injectPageApi();
 
 type PageResponse = { id: string; ok: boolean; payload?: unknown; error?: string };
 
-function callPage<T>(type: "EXTRACT" | "FILL", extra?: Record<string, unknown>): Promise<T> {
+function callPage<T>(type: string, extra?: Record<string, unknown>): Promise<T> {
   const id = crypto.randomUUID();
   return new Promise((resolve, reject) => {
     const onMessage = (event: MessageEvent) => {
@@ -24,7 +24,7 @@ function callPage<T>(type: "EXTRACT" | "FILL", extra?: Record<string, unknown>):
       else reject(new Error(data.error ?? "page-api failed"));
     };
     window.addEventListener("message", onMessage);
-    window.postMessage({ source: "burn-the-page", id, type, ...extra }, "*");
+    window.postMessage({ source: "burn-the-talk", id, type, ...extra }, "*");
     window.setTimeout(() => {
       window.removeEventListener("message", onMessage);
       reject(new Error("page-api timeout"));
@@ -32,9 +32,6 @@ function callPage<T>(type: "EXTRACT" | "FILL", extra?: Record<string, unknown>):
   });
 }
 
-// Chrome does not always bind the suggested Alt+Shift+B shortcut for an
-// unpacked extension. Listen for it in the page too. If Chrome also fires the
-// command, the burning flag below stops a second start.
 window.addEventListener(
   "keydown",
   (event: KeyboardEvent) => {
@@ -51,14 +48,18 @@ async function startBurn(): Promise<void> {
   if (burning) return;
   burning = true;
   try {
-    const extraction = await callPage<Extraction>("EXTRACT");
+    const extraction = await callPage<TalkExtraction>("TALK_EXTRACT");
     await playPageBurn();
-    mountOverlay({
+    if (!extraction.lines.length) {
+      console.info("[burn-the-talk] no transcript on this page");
+    }
+    mountTalkOverlay({
       extraction,
-      onFill: async (values: Record<string, FillValue>) => callPage<FillReport>("FILL", { values }),
+      onSeek: (startSec) => callPage<PlayerStatus | null>("SEEK", { startSec }),
+      onLoop: (startSec, endSec) => callPage<PlayerStatus | null>("LOOP", { startSec, endSec }),
     });
   } catch (err) {
-    console.error("Burn the Page failed", err);
+    console.error("Burn the Talk failed", err);
     throw err;
   } finally {
     burning = false;
@@ -67,21 +68,13 @@ async function startBurn(): Promise<void> {
 
 window.addEventListener("message", (event: MessageEvent) => {
   const data = event.data as { source?: string; type?: string } | undefined;
-  if (!data || data.source !== "burn-the-page" || data.type !== "BURN") return;
+  if (!data || (data.source !== "burn-the-talk" && data.source !== "burn-the-page") || data.type !== "BURN") return;
+  if (typeof (event.data as { ok?: unknown }).ok === "boolean") return;
   void startBurn();
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || typeof message !== "object" || !("type" in message)) return;
-  if (message.type === "EXTRACT") {
-    void callPage("EXTRACT").then(sendResponse).catch((err: unknown) => sendResponse({ error: String(err) }));
-    return true;
-  }
-  if (message.type === "FILL") {
-    const values = (message as { values?: Record<string, FillValue> }).values ?? {};
-    void callPage("FILL", { values }).then(sendResponse).catch((err: unknown) => sendResponse({ error: String(err) }));
-    return true;
-  }
   if (message.type === "BURN") {
     void startBurn().then(() => sendResponse({ ok: true })).catch((err: unknown) => sendResponse({ error: String(err) }));
     return true;

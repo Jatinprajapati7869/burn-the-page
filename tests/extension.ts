@@ -34,12 +34,18 @@ export async function setExtensionSettings(
 
 export async function triggerBurn(page: Page): Promise<void> {
   await page.evaluate(() => {
-    window.postMessage({ source: "burn-the-page", id: "demo", type: "BURN" }, "*");
+    window.postMessage({ source: "burn-the-talk", id: "demo", type: "BURN" }, "*");
   });
 }
 
 export async function waitForApi(page: Page): Promise<void> {
-  await page.waitForFunction(() => Boolean(window.__BURN_THE_PAGE__), undefined, { timeout: 20_000 });
+  await page.waitForFunction(() => Boolean(window.__BURN_THE_TALK__ || window.__BURN_THE_PAGE__), undefined, { timeout: 20_000 });
+}
+
+export async function waitForTalk(page: Page) {
+  const host = page.locator("#burn-the-talk-host");
+  await host.waitFor({ state: "visible", timeout: 25_000 });
+  return host;
 }
 
 export async function trapSubmit(page: Page): Promise<void> {

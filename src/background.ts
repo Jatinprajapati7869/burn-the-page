@@ -1,18 +1,22 @@
 import { streamChatCompletions, type ChatMessage } from "./llm/openai-stream.ts";
 import { loadSettings } from "./settings.ts";
 
+function sendToTab(tabId: number, message: { type: string }): void {
+  void chrome.tabs.sendMessage(tabId, message).catch(() => undefined);
+}
+
 chrome.commands.onCommand.addListener((command) => {
-  if (command !== "burn-the-page") return;
+  if (command !== "burn-the-talk" && command !== "burn-the-page") return;
   void chrome.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
     const id = tabs[0]?.id;
     if (id === undefined) return;
-    void chrome.tabs.sendMessage(id, { type: "BURN" });
+    sendToTab(id, { type: "BURN" });
   });
 });
 
 chrome.action.onClicked.addListener((tab) => {
   if (tab.id === undefined) return;
-  void chrome.tabs.sendMessage(tab.id, { type: "BURN" });
+  sendToTab(tab.id, { type: "BURN" });
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

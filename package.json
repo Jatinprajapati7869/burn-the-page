@@ -2,7 +2,7 @@
   "name": "burn-the-page",
   "version": "0.1.0",
   "private": true,
-  "description": "Any awful web page, burned into the interface it should have been.",
+  "description": "Burn a 20-minute talk into its chapters. Tap one and the video jumps there.",
   "license": "MIT",
   "type": "module",
   "scripts": {

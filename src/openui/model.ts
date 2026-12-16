@@ -1,25 +1,24 @@
-import { generateEasyLang } from "./generator.ts";
-import { systemPromptFor } from "./prompt.ts";
-import type { Extraction } from "../engine/types.ts";
+import { generateTalkLang } from "./talk-generator.ts";
+import { talkSystemPrompt } from "./talk-prompt.ts";
+import type { TalkExtraction } from "../talk/types.ts";
 import { loadSettings } from "../settings.ts";
 
 export type LangSource = "model" | "local" | "local-fallback";
 
 function markSource(source: LangSource, detail?: string): void {
-  const host = document.getElementById("burn-the-page-host");
+  const host = document.getElementById("burn-the-talk-host");
   host?.setAttribute("data-lang-source", source);
-  // Never logs the key. Only says which path produced the Lang.
-  console.info(`[burn-the-page] Easy Mode Lang source: ${source}${detail ? ` (${detail})` : ""}`);
+  console.info(`[burn-the-talk] Lang source: ${source}${detail ? ` (${detail})` : ""}`);
 }
 
-export async function streamPanelLang(
-  extraction: Extraction,
+export async function streamTalkLang(
+  extraction: TalkExtraction,
   onChunk: (text: string) => void,
 ): Promise<string> {
   const settings = await loadSettings();
   if (!settings.apiKey) {
     markSource("local", "no key");
-    return streamLocalLang(extraction, onChunk);
+    return streamLocalTalkLang(extraction, onChunk);
   }
   try {
     const text = await streamViaBackground(extraction, onChunk);
@@ -27,16 +26,16 @@ export async function streamPanelLang(
     return text;
   } catch (err) {
     markSource("local-fallback", err instanceof Error ? err.message : String(err));
-    return streamLocalLang(extraction, onChunk);
+    return streamLocalTalkLang(extraction, onChunk);
   }
 }
 
-export async function streamLocalLang(
-  extraction: Extraction,
+export async function streamLocalTalkLang(
+  extraction: TalkExtraction,
   onChunk: (text: string) => void,
-  delayMs = 70,
+  delayMs = 50,
 ): Promise<string> {
-  const full = generateEasyLang(extraction);
+  const full = generateTalkLang(extraction);
   const lines = full.split(/(?<=\n)/);
   let acc = "";
   for (const line of lines) {
@@ -48,10 +47,10 @@ export async function streamLocalLang(
 }
 
 function streamViaBackground(
-  extraction: Extraction,
+  extraction: TalkExtraction,
   onChunk: (text: string) => void,
 ): Promise<string> {
-  const system = systemPromptFor(extraction);
+  const system = talkSystemPrompt(extraction);
   return new Promise((resolve, reject) => {
     const port = chrome.runtime.connect({ name: "burn-llm" });
     const timeout = window.setTimeout(() => {
@@ -83,7 +82,7 @@ function streamViaBackground(
       type: "start",
       messages: [
         { role: "system", content: system },
-        { role: "user", content: "Build Easy Mode for this page. Output OpenUI Lang only." },
+        { role: "user", content: "Build the chapter strip for this talk. Output OpenUI Lang only." },
       ],
     });
   });

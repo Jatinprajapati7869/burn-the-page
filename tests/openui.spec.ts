@@ -1,59 +1,39 @@
 import { createParser } from "@openuidev/react-lang";
 import { expect, test } from "@playwright/test";
-import { generateEasyLang } from "../src/openui/generator.ts";
-import { easyLibrary } from "../src/openui/library.tsx";
-import type { Extraction } from "../src/engine/types.ts";
+import { generateTalkLang } from "../src/openui/talk-generator.ts";
+import { talkLibrary } from "../src/openui/talk-library.tsx";
+import { groundChapters } from "../src/talk/ground.ts";
+import type { TalkExtraction } from "../src/talk/types.ts";
 
-test("local generator emits OpenUI Lang that the official parser accepts", () => {
-  const extraction: Extraction = {
-    url: "https://example.test/form",
-    title: "College admission",
-    fields: [
-      {
-        id: "fullName",
-        selector: "#fullName",
-        label: "Full name",
-        kind: "text",
-        inputType: "text",
-        required: true,
-        options: [],
-        blocked: false,
-      },
-      {
-        id: "shift",
-        selector: "[name=shift]",
-        label: "Shift",
-        kind: "radio",
-        inputType: "radio",
-        required: true,
-        options: [
-          { value: "morning", label: "Morning" },
-          { value: "evening", label: "Evening" },
-        ],
-        blocked: false,
-      },
-      {
-        id: "otp",
-        selector: "#otp",
-        label: "OTP",
-        kind: "text",
-        inputType: "text",
-        required: false,
-        options: [],
-        blocked: true,
-        blockReason: "otp",
-      },
+test("local generator emits TalkStrip Lang the official parser accepts", () => {
+  const extraction: TalkExtraction = {
+    url: "https://www.ted.com/talks/amy_cuddy_your_body_language_may_shape_who_you_are",
+    title: "Amy Cuddy: Your body language may shape who you are",
+    durationSec: 1242,
+    source: "ted-next-data",
+    lines: [
+      { startSec: 0.707, text: "So I want to start by offering you a free no-tech life hack," },
+      { startSec: 71.989, text: "Narrator: Here they are arriving at Number 10." },
+      { startSec: 188.969, text: "So when we think of nonverbals, we think of how we judge others." },
+      { startSec: 652.092, text: "They adopted high-power poses or low-power poses." },
     ],
   };
 
-  const lang = generateEasyLang(extraction);
-  expect(lang.startsWith("root = EasyPage(")).toBe(true);
-  expect(lang).toContain("@ApplyFill()");
-  expect(lang).not.toContain("otp");
+  const lang = generateTalkLang(extraction);
+  expect(lang.startsWith("root = TalkStrip(")).toBe(true);
+  expect(lang).toContain("@Seek(");
+  expect(lang).toContain("@Loop(");
 
-  const parser = createParser(easyLibrary.toJSONSchema(), easyLibrary.root);
+  const parser = createParser(talkLibrary.toJSONSchema(), talkLibrary.root);
   const parsed = parser.parse(lang);
-  expect(parsed.root?.typeName).toBe("EasyPage");
+  expect(parsed.root?.typeName).toBe("TalkStrip");
   const fatal = parsed.meta.errors.filter((err) => err.severity !== "warning");
   expect(fatal, JSON.stringify(parsed.meta.errors)).toEqual([]);
+
+  const times = [...lang.matchAll(/@Seek\(([0-9.]+)\)/g)].map((m) => Number(m[1]));
+  const grounded = groundChapters(
+    times.map((startSec) => ({ title: "x", startSec })),
+    extraction.lines,
+  );
+  expect(grounded.every((chapter) => extraction.lines.some((line) => line.startSec === chapter.startSec))).toBe(true);
 });

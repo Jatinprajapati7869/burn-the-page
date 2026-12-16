@@ -7,9 +7,9 @@ export type ModelSettings = {
 
 const DEFAULTS: ModelSettings = {
   apiKey: "",
-  baseUrl: "https://api.openai.com/v1",
-  model: "gpt-4o-mini",
-  reasoningEffort: "",
+  baseUrl: "https://api.mistral.ai/v1",
+  model: "deepseek-v4-1-flash-1017",
+  reasoningEffort: "high",
 };
 
 export async function loadSettings(): Promise<ModelSettings> {
@@ -18,7 +18,10 @@ export async function loadSettings(): Promise<ModelSettings> {
     apiKey: typeof stored.apiKey === "string" ? stored.apiKey : DEFAULTS.apiKey,
     baseUrl: typeof stored.baseUrl === "string" && stored.baseUrl ? stored.baseUrl : DEFAULTS.baseUrl,
     model: typeof stored.model === "string" && stored.model ? stored.model : DEFAULTS.model,
-    reasoningEffort: typeof stored.reasoningEffort === "string" ? stored.reasoningEffort.trim() : "",
+    reasoningEffort:
+      typeof stored.reasoningEffort === "string" && stored.reasoningEffort.trim()
+        ? stored.reasoningEffort.trim()
+        : DEFAULTS.reasoningEffort,
   };
 }
 

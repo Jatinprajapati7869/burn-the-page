@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Burn the Page</title>
+    <title>Burn the Talk</title>
     <style>
       body { font: 16px/1.4 system-ui; max-width: 36rem; margin: 2rem auto; color: #1a120c; background: #fff6ea; }
       label { display: block; font-weight: 700; margin: 1rem 0 0.3rem; }
@@ -12,17 +12,17 @@
     </style>
   </head>
   <body>
-    <h1>Burn the Page</h1>
-    <p class="hint">Mistral works too: base URL https://api.mistral.ai/v1. Paste your own key. Nothing is hardcoded. With no key, Easy Mode uses the local OpenUI Lang generator so the demo cannot break.</p>
+    <h1>Burn the Talk</h1>
+    <p class="hint">Paste an OpenAI-compatible key. For the live demo we used Mistral at https://api.mistral.ai/v1 with model deepseek-v4-1-flash-1017 and reasoning effort high. With no key, chapters come from a local OpenUI Lang generator. The key stays in chrome.storage.local.</p>
     <form id="form">
       <label for="apiKey">API key</label>
       <input id="apiKey" type="password" autocomplete="off" />
       <label for="baseUrl">Base URL</label>
-      <input id="baseUrl" placeholder="https://api.openai.com/v1" />
+      <input id="baseUrl" placeholder="https://api.mistral.ai/v1" />
       <label for="model">Model</label>
-      <input id="model" placeholder="gpt-4o-mini" />
+      <input id="model" placeholder="deepseek-v4-1-flash-1017" />
       <label for="reasoningEffort">Reasoning effort (optional)</label>
-      <input id="reasoningEffort" placeholder="Leave blank unless your model supports it, e.g. high" />
+      <input id="reasoningEffort" placeholder="high" />
       <button type="submit">Save</button>
     </form>
     <p id="status" class="hint"></p>

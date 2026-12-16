@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { launchExtension, triggerBurn, waitForApi } from "./extension.ts";
 
-test.describe("live overlay smoke after polish", () => {
+test.describe.skip("live overlay smoke after polish", () => {
   test("Protean PAN shows Easy Mode after the burn", async () => {
     const context = await launchExtension();
     const page = await context.newPage();

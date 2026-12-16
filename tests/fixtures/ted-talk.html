@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Amy Cuddy: Your body language may shape who you are | TED Talk</title>
+    <script id="__NEXT_DATA__" type="application/json">
+      {
+        "props": {
+          "pageProps": {
+            "transcriptData": {
+              "translation": {
+                "paragraphs": [
+                  {
+                    "cues": [
+                      { "text": "So I want to start by offering you a free no-tech life hack,", "time": 700 },
+                      { "text": "that you change your posture for two minutes.", "time": 2000 }
+                    ]
+                  },
+                  {
+                    "cues": [
+                      { "text": "Narrator: Here they are arriving at Number 10.", "time": 8000 },
+                      { "text": "This lucky policeman gets to shake hands with the President.", "time": 9000 }
+                    ]
+                  },
+                  {
+                    "cues": [
+                      { "text": "So when we think of nonverbals, we think of how we judge others.", "time": 15000 }
+                    ]
+                  },
+                  {
+                    "cues": [
+                      { "text": "They adopted high-power poses or low-power poses.", "time": 18000 },
+                      { "text": "Try a power pose for two minutes.", "time": 20000 }
+                    ]
+                  }
+                ]
+              }
+            },
+            "videoData": {
+              "videoPlayerData": {
+                "name": "Amy Cuddy: Your body language may shape who you are",
+                "duration": 30
+              }
+            }
+          }
+        }
+      }
+    </script>
+  </head>
+  <body data-talk-fixture="true">
+    <h1>Your body language may shape who you are</h1>
+    <section data-talk-player="true">
+      <video id="talk-player" controls src="./talk-clip.webm"></video>
+    </section>
+    <button type="button" id="open-transcript">Read transcript</button>
+    <section id="transcript">
+      <button type="button" class="cue-time">00:02</button>
+      <p>So I want to start by offering you a free no-tech life hack.</p>
+      <button type="button" class="cue-time">00:08</button>
+      <p>Narrator: Here they are arriving at Number 10.</p>
+      <button type="button" class="cue-time">00:15</button>
+      <p>So when we think of nonverbals, we think of how we judge others.</p>
+      <button type="button" class="cue-time">00:20</button>
+      <p>Try a power pose for two minutes.</p>
+    </section>
+    <script>
+      const video = document.getElementById("talk-player");
+      document.querySelectorAll(".cue-time").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const parts = btn.textContent.trim().split(":");
+          const sec = Number(parts[0]) * 60 + Number(parts[1]);
+          video.currentTime = sec;
+          video.play();
+        });
+      });
+    </script>
+  </body>
+</html>

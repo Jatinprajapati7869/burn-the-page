@@ -12,11 +12,10 @@ A burn follows this path.
 
 1. You press Alt+Shift+B, or the toolbar icon.
 2. The service worker sends `BURN` to the content script in the isolated world.
-3. Content injects `page-api.js` into the MAIN world and `postMessage`s `EXTRACT` and `FILL`.
-4. The extractor walks fillable controls, blocks OTP, captcha, and submit, and returns selectors.
-5. OpenUI generation emits Easy Mode Lang from the local generator or from a key you pasted.
-6. The overlay streams that Lang through `@openuidev/react-lang` `Renderer` in a shadow host.
-7. `@ApplyFill()` sends values back through the content script, the page API, and the fill engine.
-8. Fill writes native `input` and `change` events into the live form. When the page has Select2, fill also uses jQuery. OTP, captcha, and Submit stay on the original page.
+3. Content injects `page-api.js` into the MAIN world and `postMessage`s `TALK_EXTRACT`, `SEEK`, and `LOOP`.
+4. The extractor reads TED `__NEXT_DATA__` cues (or DOM timestamps). Each line has a real start time.
+5. OpenUI generation emits `TalkStrip` Lang from the local generator or from a key you pasted.
+6. The overlay streams that Lang through `@openuidev/react-lang` `Renderer` under the player.
+7. `@Seek(startSec)` and `@Loop(startSec, endSec)` write into the live `video` element. Chapter times are snapped to transcript cues first.
 
-The isolated world owns React, `chrome.storage`, and OpenUI. The MAIN world owns extract and fill so React `_valueTracker` and page jQuery see the writes.
+The isolated world owns React, `chrome.storage`, and OpenUI. The MAIN world owns extract and seek so the page player sees the writes.
