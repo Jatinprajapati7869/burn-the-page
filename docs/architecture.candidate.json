@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Burn the Page",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "docs/architecture.html",
+    "repository": {
+      "url": "https://origin.cursor.com/git/24f2005631-jatin-prajapati/tmp-23a26e4229362e57.git",
+      "revision": "c7795b7403a79b4ba03320a91510ed99731d29ca",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "person",
+      "type": "external",
+      "label": "Person",
+      "sublabel": "Hotkey or toolbar",
+      "icon": "person"
+    },
+    {
+      "id": "background",
+      "type": "backend",
+      "label": "Service worker",
+      "sublabel": "Alt+Shift+B",
+      "sources": [
+        { "path": "src/background.ts", "line": 1, "end_line": 13, "label": "command → BURN" },
+        { "path": "src/manifest.json", "line": 16, "end_line": 22, "label": "suggested key" }
+      ]
+    },
+    {
+      "id": "content",
+      "type": "frontend",
+      "label": "Content script",
+      "sublabel": "Isolated world",
+      "tag": "orchestrator",
+      "sources": [
+        { "path": "src/content.ts", "line": 4, "end_line": 12, "label": "inject page-api" },
+        { "path": "src/content.ts", "line": 37, "end_line": 56, "label": "startBurn" },
+        { "path": "src/manifest.json", "line": 24, "end_line": 30, "label": "content_scripts" }
+      ]
+    },
+    {
+      "id": "page-api",
+      "type": "frontend",
+      "label": "Page API",
+      "sublabel": "MAIN world",
+      "tag": "postMessage",
+      "sources": [
+        { "path": "src/page-api.ts", "line": 1, "end_line": 3, "label": "install on window" },
+        { "path": "src/engine/api.ts", "line": 18, "end_line": 45, "label": "EXTRACT / FILL" },
+        { "path": "src/manifest.json", "line": 32, "end_line": 37, "label": "web_accessible" }
+      ]
+    },
+    {
+      "id": "extractor",
+      "type": "frontend",
+      "label": "Extractor",
+      "sublabel": "Fields + selectors",
+      "sources": [
+        { "path": "src/engine/extract.ts", "line": 5, "end_line": 37, "label": "extractPage" },
+        { "path": "src/engine/sensitive.ts", "line": 9, "end_line": 46, "label": "block OTP/captcha" }
+      ]
+    },
+    {
+      "id": "generator",
+      "type": "backend",
+      "label": "OpenUI generation",
+      "sublabel": "Lang or user key",
+      "sources": [
+        { "path": "src/openui/generator.ts", "line": 27, "end_line": 49, "label": "local Easy Lang" },
+        { "path": "src/openui/model.ts", "line": 6, "end_line": 14, "label": "key vs local" },
+        { "path": "src/settings.ts", "line": 13, "end_line": 19, "label": "chrome.storage" }
+      ]
+    },
+    {
+      "id": "overlay",
+      "type": "frontend",
+      "label": "Renderer overlay",
+      "sublabel": "Shadow Easy Mode",
+      "tag": "@ApplyFill",
+      "sources": [
+        { "path": "src/overlay/mount.tsx", "line": 23, "end_line": 46, "label": "mount shadow host" },
+        { "path": "src/overlay/OverlayApp.tsx", "line": 90, "end_line": 113, "label": "Renderer + fill" },
+        { "path": "src/openui/library.tsx", "line": 18, "end_line": 28, "label": "ApplyFill action" }
+      ]
+    },
+    {
+      "id": "fill",
+      "type": "frontend",
+      "label": "Fill engine",
+      "sublabel": "Native setter",
+      "tag": "never submit",
+      "sources": [
+        { "path": "src/engine/fill.ts", "line": 4, "end_line": 34, "label": "fillFields" },
+        { "path": "src/engine/fill.ts", "line": 174, "end_line": 181, "label": "_valueTracker" }
+      ]
+    },
+    {
+      "id": "form",
+      "type": "external",
+      "label": "Live page form",
+      "sublabel": "OTP + Submit stay",
+      "sources": [
+        { "path": "tests/overlay.spec.ts", "line": 4, "end_line": 27, "label": "ApplyFill e2e" },
+        { "path": "tests/fill.spec.ts", "line": 114, "end_line": 168, "label": "PAN live spike" }
+      ]
+    },
+    {
+      "id": "model",
+      "type": "cloud",
+      "label": "Optional LLM",
+      "sublabel": "User-pasted key",
+      "sources": [
+        { "path": "src/openui/model.ts", "line": 16, "end_line": 46, "label": "chat completions" },
+        { "path": "src/options/options.ts", "line": 15, "end_line": 24, "label": "options save" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Isolated world",
+      "wraps": ["content", "generator", "overlay"]
+    },
+    {
+      "kind": "region",
+      "label": "MAIN world",
+      "wraps": ["page-api", "extractor", "fill"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "person-bg",
+      "from": "person",
+      "to": "background",
+      "label": "Alt+Shift+B",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bg-content",
+      "from": "background",
+      "to": "content",
+      "label": "BURN message",
+      "variant": "emphasis"
+    },
+    {
+      "id": "content-api",
+      "from": "content",
+      "to": "page-api",
+      "label": "EXTRACT / FILL",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-extract",
+      "from": "page-api",
+      "to": "extractor",
+      "label": "extract()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "extract-content",
+      "from": "extractor",
+      "to": "content",
+      "label": "Extraction JSON"
+    },
+    {
+      "id": "content-overlay",
+      "from": "content",
+      "to": "overlay",
+      "label": "mount + veil",
+      "variant": "emphasis"
+    },
+    {
+      "id": "overlay-gen",
+      "from": "overlay",
+      "to": "generator",
+      "label": "generatePanelLang",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gen-overlay",
+      "from": "generator",
+      "to": "overlay",
+      "label": "OpenUI Lang"
+    },
+    {
+      "id": "gen-model",
+      "from": "generator",
+      "to": "model",
+      "label": "if apiKey",
+      "variant": "dashed"
+    },
+    {
+      "id": "overlay-content",
+      "from": "overlay",
+      "to": "content",
+      "label": "@ApplyFill values"
+    },
+    {
+      "id": "api-fill",
+      "from": "page-api",
+      "to": "fill",
+      "label": "fill()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "fill-form",
+      "from": "fill",
+      "to": "form",
+      "label": "input/change; skip OTP",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Worlds",
+      "items": [
+        "Isolated world owns chrome.storage, React overlay, and OpenUI Renderer",
+        "MAIN world owns extract/fill so React _valueTracker and jQuery Select2 see the writes"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Never submit",
+      "items": [
+        "Extractor blocks OTP, captcha, password, file, and submit controls",
+        "Fill engine never clicks Submit; overlay ApplyFill only writes values"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "OpenUI",
+      "items": [
+        "Local generator emits EasyPage Lang; official parser/Renderer draw Easy Mode",
+        "No key required; a user-pasted key is optional and never committed"
+      ]
+    }
+  ]
+}
