@@ -56,6 +56,29 @@ function isNoise(el: HTMLElement): boolean {
   return false;
 }
 
+// True when the control, or a label standing in for a styled radio or checkbox,
+// takes up space on the page. Controls in hidden tabs or sections return false.
+function isShownToUser(el: HTMLElement): boolean {
+  if (hasBox(el)) return true;
+  if (el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox")) {
+    const doc = el.ownerDocument;
+    const label = (el.id && doc.querySelector(`label[for="${cssEscapeCompat(el.id)}"]`)) || el.closest("label");
+    if (label instanceof HTMLElement && hasBox(label)) return true;
+  }
+  return false;
+}
+
+function hasBox(el: HTMLElement): boolean {
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 1 && rect.height < 1) return false;
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  return !style || style.visibility !== "hidden";
+}
+
+export function askedInEasyMode(field: ExtractedField): boolean {
+  return !field.blocked && field.visible !== false;
+}
+
 function fieldFromControl(
   el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
   usedIds: Set<string>,
@@ -72,6 +95,7 @@ function fieldFromControl(
     required: isRequired(el),
     options: kind === "select" ? selectOptions(el as HTMLSelectElement) : [],
     blocked: blocked !== null,
+    visible: isShownToUser(el),
     ...(blocked ? { blockReason: blocked } : {}),
   };
 }
@@ -95,6 +119,7 @@ function fieldFromRadioGroup(
       label: readLabel(r, doc) || r.value,
     })),
     blocked: blocked !== null,
+    visible: radios.some(isShownToUser),
     ...(blocked ? { blockReason: blocked } : {}),
   };
 }

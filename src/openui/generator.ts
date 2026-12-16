@@ -1,4 +1,5 @@
 import type { ExtractedField, Extraction } from "../engine/types.ts";
+import { askedInEasyMode } from "../engine/extract.ts";
 
 const HI: Array<[RegExp, string]> = [
   [/name|नाम|applicant/i, "नाम"],
@@ -25,7 +26,7 @@ export function hindiFor(label: string): string | undefined {
 }
 
 export function generateEasyLang(extraction: Extraction): string {
-  const fields = extraction.fields.filter((field) => !field.blocked);
+  const fields = extraction.fields.filter(askedInEasyMode);
   const stmts: string[] = [];
   const childIds: string[] = [];
 

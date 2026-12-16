@@ -3,15 +3,30 @@ import { systemPromptFor } from "./prompt.ts";
 import type { Extraction } from "../engine/types.ts";
 import { loadSettings } from "../settings.ts";
 
+export type LangSource = "model" | "local" | "local-fallback";
+
+function markSource(source: LangSource, detail?: string): void {
+  const host = document.getElementById("burn-the-page-host");
+  host?.setAttribute("data-lang-source", source);
+  // Never logs the key. Only says which path produced the Lang.
+  console.info(`[burn-the-page] Easy Mode Lang source: ${source}${detail ? ` (${detail})` : ""}`);
+}
+
 export async function streamPanelLang(
   extraction: Extraction,
   onChunk: (text: string) => void,
 ): Promise<string> {
   const settings = await loadSettings();
-  if (!settings.apiKey) return streamLocalLang(extraction, onChunk);
+  if (!settings.apiKey) {
+    markSource("local", "no key");
+    return streamLocalLang(extraction, onChunk);
+  }
   try {
-    return await streamViaBackground(extraction, onChunk);
-  } catch {
+    const text = await streamViaBackground(extraction, onChunk);
+    markSource("model", settings.model);
+    return text;
+  } catch (err) {
+    markSource("local-fallback", err instanceof Error ? err.message : String(err));
     return streamLocalLang(extraction, onChunk);
   }
 }

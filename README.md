@@ -25,6 +25,8 @@ Do this in order.
 
 To stream Lang from a model, paste an OpenAI-compatible API key on the extension Options page. The service worker fetches the stream so the page origin does not hit CORS. With no key, a local generator emits the same OpenUI Lang. Keys live in `chrome.storage.local`. Never commit them. See `.env.example`.
 
+Mistral works too. Set the base URL to `https://api.mistral.ai/v1`. `deepseek-v4-1-flash-1017` with reasoning effort `high` gave the best results in our live test. Leave reasoning effort blank for providers that do not support it.
+
 ## What it does
 
 The extension has these parts.

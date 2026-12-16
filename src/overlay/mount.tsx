@@ -9,6 +9,31 @@ let root: Root | null = null;
 
 export { playPageBurn };
 
+// Some sites put cookie banners at the maximum z-index (2147483647), above our
+// overlay. A manual popover lives in the browser top layer, above any z-index.
+export function raiseToTopLayer(el: HTMLElement): void {
+  if (typeof el.showPopover !== "function") return;
+  el.setAttribute("popover", "manual");
+  // Undo the browser's default popover box styles.
+  el.style.setProperty("margin", "0");
+  el.style.setProperty("border", "0");
+  el.style.setProperty("padding", "0");
+  el.style.setProperty("width", "auto");
+  el.style.setProperty("height", "auto");
+  el.style.setProperty("background", "transparent");
+  el.style.setProperty("color", "inherit");
+  el.style.setProperty("overflow", "visible");
+}
+
+export function showInTopLayer(el: HTMLElement): void {
+  if (!el.hasAttribute("popover")) return;
+  try {
+    el.showPopover();
+  } catch {
+    el.removeAttribute("popover");
+  }
+}
+
 export function mountOverlay(args: {
   extraction: Extraction;
   onFill: (values: Record<string, FillValue>) => Promise<FillReport>;
@@ -18,12 +43,14 @@ export function mountOverlay(args: {
   host.id = HOST_ID;
   host.setAttribute("data-burn-overlay", "true");
   host.style.cssText = "position:fixed;inset:0;z-index:2147483646;";
+  raiseToTopLayer(host);
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = OVERLAY_CSS;
   const mount = document.createElement("div");
   shadow.append(style, mount);
   document.documentElement.append(host);
+  showInTopLayer(host);
   root = createRoot(mount);
   root.render(
     <OverlayApp

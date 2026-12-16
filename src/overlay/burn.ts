@@ -1,4 +1,5 @@
 import html2canvas from "html2canvas";
+import { raiseToTopLayer, showInTopLayer } from "./mount.tsx";
 
 export const BURN_MS = 1500;
 const CELL = 7;
@@ -12,7 +13,9 @@ export async function playPageBurn(): Promise<void> {
   canvas.id = "burn-the-page-canvas";
   canvas.setAttribute("data-burn-ms", String(BURN_MS));
   document.querySelector("#burn-the-page-canvas")?.remove();
+  raiseToTopLayer(canvas);
   document.documentElement.append(canvas);
+  showInTopLayer(canvas);
 
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const width = window.innerWidth;

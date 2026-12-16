@@ -32,6 +32,19 @@ function callPage<T>(type: "EXTRACT" | "FILL", extra?: Record<string, unknown>):
   });
 }
 
+// Chrome does not always bind the suggested Alt+Shift+B shortcut for an
+// unpacked extension. Listen for it in the page too. If Chrome also fires the
+// command, the burning flag below stops a second start.
+window.addEventListener(
+  "keydown",
+  (event: KeyboardEvent) => {
+    if (event.code !== "KeyB" || !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    void startBurn();
+  },
+  true,
+);
+
 let burning = false;
 
 async function startBurn(): Promise<void> {

@@ -17,6 +17,8 @@ export type ExtractedField = {
   options: FieldOption[];
   blocked: boolean;
   blockReason?: BlockReason;
+  // False when the control sits in a hidden tab or section. Easy Mode skips it.
+  visible?: boolean;
 };
 
 export type Extraction = {

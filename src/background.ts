@@ -47,6 +47,7 @@ chrome.runtime.onConnect.addListener((port) => {
           apiKey: settings.apiKey,
           model: settings.model,
           messages,
+          reasoningEffort: settings.reasoningEffort,
           onChunk: (acc) => port.postMessage({ type: "chunk", text: acc }),
         });
         port.postMessage({ type: "done", text });
