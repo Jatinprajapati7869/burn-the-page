@@ -1,6 +1,7 @@
 import { beginTalkStream } from "./openui/model.ts";
 import { mountTalkOverlay, playPageBurn, unmountOverlay } from "./overlay/mount.tsx";
 import type { PlayerStatus, TalkExtraction } from "./talk/types.ts";
+import { findVideos, pickTalkVideo, skipPreroll } from "./talk/seek.ts";
 
 function injectPageApi(): void {
   if (document.getElementById("burn-the-page-api")) return;
@@ -50,6 +51,9 @@ async function startBurn(): Promise<void> {
   burning = true;
   try {
     const extraction = await callPage<TalkExtraction>("TALK_EXTRACT");
+    await waitOutPreroll();
+    // Start the model only once the preroll and bumper are gone, so the overlay
+    // mounts while chapters are still streaming instead of after they finish.
     beginTalkStream(extraction);
     await playPageBurn();
     if (!extraction.lines.length) {
@@ -87,3 +91,47 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     sendResponse({ ok: true });
   }
 });
+
+// TED plays a preroll ad and then a TED bumper of about 9 seconds before the speaker
+// appears. Wait for both to pass before the page is captured, so the burn shows
+// the talk itself. Gives up after maxMs so a stuck ad never blocks the burn.
+async function waitOutPreroll(maxMs = 30_000): Promise<void> {
+  const started = Date.now();
+  let sawAd = false;
+  let clearSince = 0;
+  while (Date.now() - started < maxMs) {
+    skipPreroll();
+    const ad = prerollShowing();
+    if (ad) sawAd = true;
+    const talk = pickTalkVideo();
+    if (!ad && talk && talk.paused && talk.currentTime < 11) void talk.play().catch(() => undefined);
+    const talkReady = Boolean(talk && !talk.paused && talk.currentTime >= 11);
+    if (!ad && talkReady) {
+      if (!clearSince) clearSince = Date.now();
+      if (Date.now() - clearSince > 300) return;
+    } else {
+      clearSince = 0;
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 150));
+  }
+}
+function prerollShowing(): boolean {
+  const talk = pickTalkVideo();
+  for (const video of findVideos()) {
+    if (video === talk) continue;
+    const box = video.getBoundingClientRect();
+    if (box.width < 40 || box.height < 40) continue;
+    const style = getComputedStyle(video);
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    if (video.ended) continue;
+    if (!video.paused || video.currentTime > 0) return true;
+  }
+  const adText = /your ad will|ad will (begin|start)|skip ad/i;
+  for (const el of document.querySelectorAll("div, span, button")) {
+    const text = (el.textContent ?? "").trim();
+    if (text.length > 60 || !adText.test(text)) continue;
+    const box = el.getBoundingClientRect();
+    if (box.width > 0 && box.height > 0) return true;
+  }
+  return false;
+}

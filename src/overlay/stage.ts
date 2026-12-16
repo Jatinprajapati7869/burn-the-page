@@ -102,7 +102,8 @@ function pinPlayer(wrap: HTMLElement | null = findPlayerWrap()): HTMLElement | n
   if (!wrap.hasAttribute(PINNED)) wrap.setAttribute(PINNED, wrap.getAttribute("style") ?? "");
   wrap.style.setProperty("position", "fixed", "important");
   wrap.style.setProperty("left", "16px", "important");
-  wrap.style.setProperty("top", "16px", "important");
+  wrap.style.setProperty("top", "50%", "important");
+  wrap.style.setProperty("transform", "translateY(-50%)", "important");
   wrap.style.setProperty("width", "calc(100vw - 532px)", "important");
   wrap.style.setProperty("max-width", "760px", "important");
   wrap.style.setProperty("z-index", "100", "important");

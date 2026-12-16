@@ -18,6 +18,7 @@ export function talkSystemPrompt(extraction: TalkExtraction): string {
       "Write a chapter list like the chapter markers on a well-edited video: 8 to 12 chapters that cover the WHOLE talk from its opening to its ending. The last chapter should start in the final fifth of the talk.",
       "Each chapter starts where a new topic, story, study, or idea begins.",
       "Chapter titles are written the way a human editor writes them: 2 to 6 words, specific and concrete (a name, an image, a claim), in sentence case. Do not copy the transcript line word for word, and do not start a title with filler like So, And, But, Um, Okay, You know, or I.",
+      "A title must describe what is said in the first 30 seconds of its own chapter, not something that comes later. Never invent a phrase that is not supported by that part of the transcript. Keep titles short enough to fit on one line, ideally 2 to 5 words.",
       "Good title examples: \"The handshake at Number 10\", \"Doctors who get sued\", \"Wonder Woman in the bathroom\". Bad titles: \"So I want to start by offering you\", \"We do exactly the opposite.\"",
       "TalkChapter takes (title, timeLabel, startSec, @Seek(startSec)). startSec MUST be copied exactly from the first column of the transcript line where the chapter begins. Never invent, round, or compute a time. timeLabel is that time as MM:SS.",
       "search = TalkSearch(\"query\", \"Search the talk\").",
