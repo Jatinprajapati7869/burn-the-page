@@ -32,7 +32,41 @@ export function applySeek(video: HTMLVideoElement, startSec: number): number {
   return video.currentTime;
 }
 
+export function skipPreroll(root: ParentNode = document): boolean {
+  let skipped = false;
+  const skipRe = /skip\s*(ad|ads|intro|to talk)?/i;
+  for (const el of root.querySelectorAll("button, a, [role='button']")) {
+    const label = `${el.textContent ?? ""} ${el.getAttribute("aria-label") ?? ""}`.trim();
+    if (/skip to (main )?content/i.test(label)) continue;
+    if (!skipRe.test(label) && !/^skip$/i.test(label)) continue;
+    (el as HTMLElement).click();
+    skipped = true;
+  }
+  const talk = pickTalkVideo();
+  for (const video of findVideos(root)) {
+    if (video === talk) continue;
+    if (!Number.isFinite(video.duration) || video.duration <= 1 || video.duration >= MIN_TALK_DURATION) continue;
+    video.pause();
+    video.muted = true;
+    try {
+      video.currentTime = video.duration;
+    } catch {
+      /* ads sometimes block seeks */
+    }
+    skipped = true;
+  }
+  for (const iframe of root.querySelectorAll("iframe")) {
+    const hint = `${iframe.id} ${iframe.className} ${iframe.getAttribute("src") ?? ""}`;
+    if (!/innovid|doubleclick|googlesyndication|imasdk|adserver|preroll/i.test(hint)) continue;
+    (iframe as HTMLElement).style.setProperty("display", "none", "important");
+    skipped = true;
+  }
+  if (skipped && talk && talk.paused) void talk.play().catch(() => undefined);
+  return skipped;
+}
+
 export function seekTalk(startSec: number): PlayerStatus | null {
+  skipPreroll();
   const video = pickTalkVideo();
   if (!video) return null;
   applySeek(video, startSec);
@@ -54,6 +88,7 @@ export function shouldWrapLoop(currentTime: number, startSec: number, endSec: nu
 }
 
 export function loopTalk(startSec: number, endSec: number): PlayerStatus | null {
+  skipPreroll();
   const video = pickTalkVideo();
   if (!video) return null;
   const start = Math.max(0, Math.min(startSec, endSec));

@@ -20,9 +20,9 @@ Beat screenshots: [talk-1-ted.png](docs/talk-1-ted.png) through [talk-6-loop.png
 
 ## Goal
 
-A Manifest V3 Chrome extension. Open a TED talk and its transcript. Alt+Shift+B burns the page. OpenUI streams a chapter strip under the player. Tap a chapter to seek the real player. Search highlights transcript lines. A clip loops a grounded range. Never invent timestamps. Never submit forms. Form-fill Easy Mode is not the product.
+A Manifest V3 Chrome extension. Open a TED talk and its transcript. Alt+Shift+B burns the clutter. The player stays. OpenUI streams a chapter panel in the right column. Search is ready at once. Tap a chapter to seek the real player. The active chip follows playback. A clip loops a grounded range. Never invent timestamps. Never submit forms. Form-fill Easy Mode is not the product.
 
-OpenUI does real work. The model (or the local generator) emits `TalkStrip` Lang. `@openuidev/react-lang` `Renderer` draws the chips. `@Seek` and `@Loop` drive the live player.
+OpenUI does real work. Search and a loop chip render from the transcript immediately. Chapter lines stream into `TalkStrip` Lang. `@openuidev/react-lang` `Renderer` draws the chips. `@Seek` and `@Loop` drive the live player.
 
 ## Demo storyboard
 
@@ -30,11 +30,13 @@ The camera path is this sequence.
 
 1. Open [Amy Cuddy, Your body language may shape who you are](https://www.ted.com/talks/amy_cuddy_your_body_language_may_shape_who_you_are) (~21 min) and click Read transcript.
 2. Press Alt+Shift+B.
-3. The page chars into embers for 1.5s.
-4. A chapter strip streams in under the player. Example: The handshake at Number 10 (01:12), plus a search box.
+3. Header, transcript column, ads, and below-the-fold char into embers. The player remains.
+4. A chapter panel fills the right column. Search is there at once. Chapters stream in one by one.
 5. Type `power pose`. Matching lines light up.
-6. Tap a chapter. The TED player currentTime is within 2s of that cue and playing.
-7. Tap Clip 01:15 to 03:12. The player loops that range.
+6. Tap a chapter. The TED player currentTime is within 2s of that cue and playing. The tapped chip is current, then the highlight follows playback.
+7. Tap the loop chip. The player loops that range. The highlight follows the wrap.
+
+The whole of player, search, chapters, and loop fits in one 1280x800 viewport.
 
 ## Spec notes (re-read 16 Dec 2026)
 
@@ -44,48 +46,42 @@ OpenUI Lang 1.0: `defineComponent`, `defineAction`, `createLibrary`, `<Renderer 
 
 TED: talk player is a same-origin `video` with a blob source, duration ~1246s. An ad video (~15s) can sit beside it. Pick the video with duration over 60s. Native `currentTime = 75; play()` seeks and plays. Transcript lives in `__NEXT_DATA__.props.pageProps.transcriptData.translation.paragraphs[].cues[]` (`time` in ms, `text`). After Read transcript, timestamp `button`s such as 01:15 and 03:12 exist. Cue 01:15 in the UI is the Number 10 handshake paragraph (71.989s in the JSON).
 
-## Proven (this pivot, run on 16 Dec 2026)
+## Proven
 
-`npm test`: 18 passed, 6 skipped, 0 failed. Typecheck clean.
+This environment had no Mistral or OpenAI key, so the live TED run used the local transcript-backed generator. Streaming and layout are the same path the model uses: an instant TalkStrip with search and a loop chip, then one TalkChapter line at a time. `npx tsc --noEmit` is clean. `npm test`: 21 passed, 6 skipped (retired PAN live cases).
 
-Skipped tests are retired PAN / Easy Mode live pages, not this product.
+Live TED Amy Cuddy, 1280x800, local generator (`data-lang-source=local`):
 
-Unit coverage in `tests/talk.spec.ts`: timestamp parse, TED `__NEXT_DATA__` extract, chapter grounding (every chapter time maps to a real cue), search for "power pose", loop wrap, `applySeek`.
+- First chapter: 1944ms from hotkey (38ms after overlay mount). Stream done: 4845ms from hotkey (2265ms after mount). 12 chapter chips.
+- Seek to the Number 10 handshake chapter: seekSec 71.989, currentTime 71.989, delta 0s, playing.
+- Loop 75.338 to 192.066. Wrap set currentTime to end + 0.2s; player returned to 75.340. Active chip followed currentTime (71.989, the 01:12 chapter that contains 01:15).
+- Last chapter, search, and loop sit inside the 1280x800 viewport. Header, `#transcript`, and recommendations are hidden. Player stays. The burn eats the right column first so the rail rises from embers.
 
-Fixture E2E in `tests/talk-overlay.spec.ts`: burn, chapters, search highlight, seek, loop.
+Fixture overlay test also checks first-chapter-ms, stream-ms, seek within 2s, loop wrap, and active highlight.
 
-Live TED E2E in `tests/ted-e2e.spec.ts` on the real Amy Cuddy page. Measured:
-
-- Seek: `seekSec=71.989`, `currentTime=71.989`, `delta=0`, `paused=false`, `duration=1246.066911111111`
-- Loop: `start=75.338`, `end=192.066`, `afterWrap=75.338`
-
-Those times are real transcript cues (01:12 and 01:15 to 03:12), not invented.
-
-Lang source in this environment: local generator. No `MISTRAL_API_KEY` was present. The live stream path is the same as before. Paste a key on Options to hit DeepSeek V4.1 Flash at `https://api.mistral.ai/v1`.
+Earlier live model run on another box (DeepSeek V4.1 Flash `deepseek-v4-1-flash-1017`, high): 12 real titles, all on real cues, seek delta 0.33s, 18 passed 6 skipped. That was commit `39baec8`.
 
 ## Done
 
 - [x] Pivot product, README, and plan off form-fill Easy Mode.
-- [x] Transcript parse from TED `__NEXT_DATA__` and DOM timestamps.
-- [x] Chapter grounding, search, seek, loop.
-- [x] OpenUI `TalkStrip` library, local generator, live stream path.
-- [x] Overlay under the player. Hindi toggle and read-aloud kept.
-- [x] Unit tests plus fixture E2E plus live TED E2E with measured numbers.
+- [x] Transcript parse, grounding (`ground-lang.ts`), search, seek, loop.
+- [x] Real chapter titles from the model prompt. Two-column panel. Search hits under the search box.
+- [x] Burn consumes header, transcript, ads, and below-the-fold. Player stays. Panel sits in the right rail.
+- [x] Instant search shell. Chapters stream in one by one.
+- [x] Active highlight follows `currentTime`. Short preroll videos are skipped when possible.
 
 ## Left
 
-1. YouTube watch pages: transcript panel plus the html5 video. Stretch only. A parser stub exists in `src/talk/parse.ts`.
-2. A second recorded clip on live TED if judges want the named URL on camera (Playwright `docs/talk-demo.webm` is the current recording).
-3. Finer burn cells if the 4K capture looks coarse.
-4. Live model smoke against DeepSeek V4.1 Flash once a Mistral key is on the Options page.
+1. YouTube watch pages: transcript panel plus the html5 video. Stretch only.
+2. Live DeepSeek V4.1 Flash in this environment if a Mistral key is later pasted on Options.
+3. TED can still paint an ad overlay for a moment before skip lands.
 
 ## Risks
 
-- TED cookie banners and preroll ads. Seek targets the long video (duration over 60s), not the 15s ad. TED chrome can still paint an ad overlay on top of the talk.
-- Transcript panel starts closed. The demo clicks Read transcript first. Extract still works from `__NEXT_DATA__` without the panel.
-- No MISTRAL_API_KEY in this environment. Live model stream is untested here. Tests use the mock SSE and the local generator.
+- TED cookie banners and preroll ads. Seek targets the long video. `skipPreroll` clicks Skip ad, ends short videos, and hides known ad iframes. The painted TED clock can still lag native `currentTime`.
+- Transcript panel starts closed. The demo clicks Read transcript first so the burn has clutter to eat. Extract still works from `__NEXT_DATA__` without the panel.
+- High reasoning effort delays the first model token. The search shell is on screen during that wait. Chapters then stream in.
 - Related-talk duration badges look like timestamps. Extract ignores `/talks/` links that are not cue buttons.
-- TED's custom time label can lag the native `video.currentTime` we write. The E2E asserts the media element, not the painted label.
 
 ## Cut
 

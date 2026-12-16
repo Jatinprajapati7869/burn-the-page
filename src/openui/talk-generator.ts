@@ -23,7 +23,7 @@ export function generateTalkLang(extraction: TalkExtraction): string {
   const start = clip?.startSec ?? chapters[1]?.startSec ?? 0;
   const end = clip?.endSec ?? chapters[2]?.startSec ?? start + 30;
   stmts.push(
-    `clip = TalkClip(${quote(`Clip ${formatTimestamp(start)} to ${formatTimestamp(end)}`)}, ${num(start)}, ${num(end)}, @Loop(${num(start)}, ${num(end)}))`,
+    `clip = TalkClip(${quote(`Loop: ${formatTimestamp(start)} to ${formatTimestamp(end)}`)}, ${num(start)}, ${num(end)}, @Loop(${num(start)}, ${num(end)}))`,
   );
 
   stmts.unshift(`root = TalkStrip(title, subtitle, search, [${childIds.join(", ")}], clip)`);

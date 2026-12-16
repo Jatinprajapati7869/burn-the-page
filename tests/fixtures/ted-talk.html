@@ -47,22 +47,26 @@
       }
     </script>
   </head>
-  <body data-talk-fixture="true">
-    <h1>Your body language may shape who you are</h1>
-    <section data-talk-player="true">
-      <video id="talk-player" controls src="./talk-clip.webm"></video>
-    </section>
-    <button type="button" id="open-transcript">Read transcript</button>
-    <section id="transcript">
-      <button type="button" class="cue-time">00:02</button>
-      <p>So I want to start by offering you a free no-tech life hack.</p>
-      <button type="button" class="cue-time">00:08</button>
-      <p>Narrator: Here they are arriving at Number 10.</p>
-      <button type="button" class="cue-time">00:15</button>
-      <p>So when we think of nonverbals, we think of how we judge others.</p>
-      <button type="button" class="cue-time">00:20</button>
-      <p>Try a power pose for two minutes.</p>
-    </section>
+  <body data-talk-fixture="true" style="margin:0;font-family:sans-serif">
+    <header id="site-header" style="height:56px;background:#111;color:#fff;padding:16px 20px">TED header clutter</header>
+    <div class="page-grid" style="display:flex;align-items:flex-start">
+      <section data-talk-player="true" style="flex:1;padding:12px">
+        <video id="talk-player" controls src="./talk-clip.webm" style="width:100%;max-width:720px;background:#000"></video>
+      </section>
+      <aside id="transcript" style="width:360px;min-height:420px;background:#f7f3ee;padding:16px">
+        <h2>Transcript</h2>
+        <button type="button" id="open-transcript">Read transcript</button>
+        <button type="button" class="cue-time">00:02</button>
+        <p>So I want to start by offering you a free no-tech life hack.</p>
+        <button type="button" class="cue-time">00:08</button>
+        <p>Narrator: Here they are arriving at Number 10.</p>
+        <button type="button" class="cue-time">00:15</button>
+        <p>So when we think of nonverbals, we think of how we judge others.</p>
+        <button type="button" class="cue-time">00:20</button>
+        <p>Try a power pose for two minutes.</p>
+      </aside>
+    </div>
+    <section id="recommendations" style="height:420px;padding:24px;background:#eee">More talks below the fold</section>
     <script>
       const video = document.getElementById("talk-player");
       document.querySelectorAll(".cue-time").forEach((btn) => {

@@ -3,8 +3,13 @@ import { chaptersFromTranscript, clipWindow } from "../src/talk/chapters.ts";
 import { groundChapters, nearestLine } from "../src/talk/ground.ts";
 import { extractFromNextData } from "../src/talk/parse.ts";
 import { searchLines } from "../src/talk/search.ts";
+import { chapterAtTime } from "../src/talk/active.ts";
+import { groundTalkLang } from "../src/talk/ground-lang.ts";
 import { applySeek, shouldWrapLoop } from "../src/talk/seek.ts";
 import { formatTimestamp, parseTimestamp } from "../src/talk/time.ts";
+import { chapterStartsFromLang, progressiveTalkLang } from "../src/openui/progressive.ts";
+import { generateTalkLang } from "../src/openui/talk-generator.ts";
+import type { TalkExtraction } from "../src/talk/types.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,6 +86,59 @@ test("loop wraps at the end and before the start", () => {
   expect(shouldWrapLoop(5, 2, 8)).toBe(false);
   expect(shouldWrapLoop(1.5, 2, 8)).toBe(true);
   expect(shouldWrapLoop(2.0, 2, 8)).toBe(false);
+});
+
+test("groundTalkLang snaps invented times to real cues", () => {
+  const lines = [
+    { startSec: 0.7, text: "life hack" },
+    { startSec: 8, text: "Number 10" },
+    { startSec: 20, text: "power pose" },
+  ];
+  const lang = [
+    'root = TalkStrip(title, subtitle, search, [ch0, ch1], clip)',
+    'ch0 = TalkChapter("Handshake", "00:09", 9.4, @Seek(9.4))',
+    'ch1 = TalkChapter("Ghost", "16:39", 999, @Seek(999))',
+    'clip = TalkClip("Loop: Handshake", 9.4, 21, @Loop(9.4, 21))',
+  ].join("\n");
+  const grounded = groundTalkLang(lang, lines);
+  expect(grounded).toContain("@Seek(8)");
+  expect(grounded).toContain('TalkChapter("Handshake", "00:08", 8, @Seek(8))');
+  expect(grounded).toContain("@Loop(8, 20)");
+  expect(grounded).not.toContain("999");
+});
+
+test("progressive lang shows search before any chapter, then one chapter at a time", () => {
+  const extraction: TalkExtraction = {
+    url: "http://fixture",
+    title: "Amy Cuddy",
+    durationSec: 30,
+    source: "fixture",
+    lines: [
+      { startSec: 0.7, text: "life hack" },
+      { startSec: 8, text: "Number 10" },
+      { startSec: 15, text: "nonverbals" },
+      { startSec: 20, text: "power pose" },
+    ],
+  };
+  const empty = progressiveTalkLang(extraction, "");
+  expect(empty).toContain("TalkSearch(");
+  expect(empty).toContain("[], clip)");
+  expect(chapterStartsFromLang(empty)).toEqual([]);
+  const full = generateTalkLang(extraction);
+  const firstChapterLine = full.split("\n").find((line) => line.includes("TalkChapter("))!;
+  const one = progressiveTalkLang(extraction, firstChapterLine);
+  expect(chapterStartsFromLang(one)).toHaveLength(1);
+  const all = progressiveTalkLang(extraction, full);
+  expect(chapterStartsFromLang(all).length).toBeGreaterThan(1);
+});
+
+test("chapterAtTime follows playback, not the last tap", () => {
+  const starts = [0.7, 8, 15, 20];
+  expect(chapterAtTime(starts, 0)).toBeNull();
+  expect(chapterAtTime(starts, 0.7)).toBe(0.7);
+  expect(chapterAtTime(starts, 12)).toBe(8);
+  expect(chapterAtTime(starts, 20)).toBe(20);
+  expect(chapterAtTime(starts, 75.338)).toBe(20);
 });
 
 test("applySeek writes currentTime and calls play", () => {

@@ -1,3 +1,4 @@
+import { beginTalkStream } from "./openui/model.ts";
 import { mountTalkOverlay, playPageBurn, unmountOverlay } from "./overlay/mount.tsx";
 import type { PlayerStatus, TalkExtraction } from "./talk/types.ts";
 
@@ -49,6 +50,7 @@ async function startBurn(): Promise<void> {
   burning = true;
   try {
     const extraction = await callPage<TalkExtraction>("TALK_EXTRACT");
+    beginTalkStream(extraction);
     await playPageBurn();
     if (!extraction.lines.length) {
       console.info("[burn-the-talk] no transcript on this page");
@@ -57,6 +59,7 @@ async function startBurn(): Promise<void> {
       extraction,
       onSeek: (startSec) => callPage<PlayerStatus | null>("SEEK", { startSec }),
       onLoop: (startSec, endSec) => callPage<PlayerStatus | null>("LOOP", { startSec, endSec }),
+      onStatus: () => callPage<PlayerStatus | null>("STATUS"),
     });
   } catch (err) {
     console.error("Burn the Talk failed", err);

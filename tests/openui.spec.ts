@@ -1,6 +1,7 @@
 import { createParser } from "@openuidev/react-lang";
 import { expect, test } from "@playwright/test";
 import { generateTalkLang } from "../src/openui/talk-generator.ts";
+import { progressiveTalkLang } from "../src/openui/progressive.ts";
 import { talkLibrary } from "../src/openui/talk-library.tsx";
 import { groundChapters } from "../src/talk/ground.ts";
 import type { TalkExtraction } from "../src/talk/types.ts";
@@ -29,6 +30,11 @@ test("local generator emits TalkStrip Lang the official parser accepts", () => {
   expect(parsed.root?.typeName).toBe("TalkStrip");
   const fatal = parsed.meta.errors.filter((err) => err.severity !== "warning");
   expect(fatal, JSON.stringify(parsed.meta.errors)).toEqual([]);
+
+  const shell = progressiveTalkLang(extraction, "");
+  const shellParsed = parser.parse(shell);
+  expect(shellParsed.root?.typeName).toBe("TalkStrip");
+  expect(shellParsed.meta.errors.filter((err) => err.severity !== "warning"), JSON.stringify(shellParsed.meta.errors)).toEqual([]);
 
   const times = [...lang.matchAll(/@Seek\(([0-9.]+)\)/g)].map((m) => Number(m[1]));
   const grounded = groundChapters(

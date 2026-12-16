@@ -2,11 +2,11 @@
 
 **Burn a 20-minute talk into its chapters. Tap one and the video jumps there.**
 
-Wildcard entry for [Burn the Chat](https://www.burnthechat.com/), the OpenUI Buildathon by Thesys. This is a Manifest V3 Chrome extension. Open a TED talk and its transcript. Press Alt+Shift+B. The page burns. A chapter strip streams in under the player. OpenUI Lang comes from a live model, or from a local generator if you have no key. Tap a chapter and the real TED player seeks there and plays. Search lights up matching transcript lines. A clip button loops a grounded range. Times always come from the transcript. The extension never invents a timestamp.
+Wildcard entry for [Burn the Chat](https://www.burnthechat.com/), the OpenUI Buildathon by Thesys. This is a Manifest V3 Chrome extension. Open a TED talk and its transcript. Press Alt+Shift+B. The page clutter burns. The player stays. A chapter panel rises in the right column. Search is ready at once. Chapters stream in as OpenUI Lang. Tap a chapter and the real TED player seeks there and plays. Search lights up matching transcript lines. A loop button repeats a grounded range. Times always come from the transcript. The extension never invents a timestamp.
 
 ![Burn the Talk demo](docs/demo.gif)
 
-The GIF is the local TED-style fixture: fire dissolve, chapter chips, search for "power pose", seek, then loop. WebM: [docs/demo.webm](docs/demo.webm). Live TED recording: [docs/talk-demo.webm](docs/talk-demo.webm). Beat screenshots: [talk-1-ted.png](docs/talk-1-ted.png) through [talk-6-loop.png](docs/talk-6-loop.png).
+The GIF is the local TED-style fixture. WebM: [docs/demo.webm](docs/demo.webm). Live TED recording: [docs/talk-demo.webm](docs/talk-demo.webm). Beat screenshots: [talk-1-ted.png](docs/talk-1-ted.png) through [talk-6-loop.png](docs/talk-6-loop.png).
 
 Pipeline diagram from archify:
 
@@ -32,11 +32,12 @@ The extension has these parts.
 
 | Piece | Role |
 | --- | --- |
-| Burn | Canvas 2D dissolve of a page screenshot. 1.5s, cell size 7px, charcoal and embers. |
+| Burn | Captures the cluttered page, hides header, transcript, ads, and below-the-fold, then dissolves the screenshot so the player is what remains. |
+| Stage | Pins the talk player on the left. Puts the chapter panel in a right rail. Fits player, search, chapters, and loop in one 1280x800 view. |
 | Transcript extract | Reads TED `__NEXT_DATA__` cues (time in ms plus text). Falls back to timestamp buttons in the DOM. YouTube transcript nodes are a stretch path. |
-| OpenUI generation | Streams `TalkStrip` Lang from the pasted key, or from the local generator. `@openuidev/react-lang` parses and renders it. |
-| Chapter strip | Chips under the player. Hindi toggle and read-aloud are optional. Search highlights real lines. |
-| Seek | Sets `video.currentTime` on the longest page video over 60s and calls `play()`. Also clicks a matching TED timestamp button when one exists. |
+| OpenUI generation | Search and a loop chip render at once. Chapter lines stream into `TalkStrip` Lang. `@openuidev/react-lang` parses and renders them. |
+| Chapter panel | Two-column chips. The active chip follows `currentTime`. Hindi toggle and read-aloud are optional. Search highlights real lines. |
+| Seek | Skips a short preroll if it can, then sets `video.currentTime` on the longest page video over 60s and calls `play()`. Also clicks a matching TED timestamp button when one exists. |
 | Loop | `timeupdate` wraps the player between two transcript times. |
 | Grounding | Every chapter time is snapped to the nearest real cue. Invented times are dropped. |
 
@@ -52,8 +53,8 @@ npm test
 
 The suite covers these cases.
 
-- Timestamp parse, chapter grounding, search, and loop wrap logic.
-- Local TED-style fixture: burn, chapters, search, seek, loop.
+- Timestamp parse, chapter grounding, progressive Lang, search, and loop wrap logic.
+- Local TED-style fixture: burn, clutter gone, chapters stream, search, seek, loop, active highlight.
 - Live TED Amy Cuddy page when the network allows it.
 - Mock OpenAI SSE replay of TalkStrip Lang.
 - Demo GIF from `tests/demo-record.spec.ts`.

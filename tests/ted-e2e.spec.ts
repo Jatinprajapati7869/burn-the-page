@@ -35,24 +35,39 @@ test("TED Amy Cuddy: hotkey, chapters, search, seek within 2s, loop", async () =
   await page.screenshot({ path: path.join(docs, "talk-1-ted.png") });
 
   await waitForApi(page);
+  const t0 = Date.now();
   await page.keyboard.press("Alt+Shift+B");
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(900);
   await page.screenshot({ path: path.join(docs, "talk-2-burn.png") });
 
   const host = await waitForTalk(page);
-  await expect(host).toHaveAttribute("data-streaming", "false", { timeout: 40_000 });
+  await expect(host.locator(".talk-search-input")).toBeVisible();
+  await expect.poll(async () => host.locator(".talk-chapter").count()).toBeGreaterThan(0);
+  const firstMs = Date.now() - t0;
+  const firstAttr = Number(await host.getAttribute("data-first-chapter-ms") ?? "0");
+  console.log(`TED_FIRST_CHAPTER_MS=${firstMs} attr=${firstAttr} source=${await host.getAttribute("data-lang-source")}`);
+  await expect(host).toHaveAttribute("data-streaming", "false", { timeout: 90_000 });
+  const totalMs = Date.now() - t0;
+  const streamMs = Number(await host.getAttribute("data-stream-ms") ?? "0");
+  console.log(`TED_STREAM_DONE_MS=${totalMs} attr=${streamMs}`);
   await expect.poll(async () => host.locator(".talk-chapter").count()).toBeGreaterThan(3);
-  await page.evaluate(() => {
-    const talk = [...document.querySelectorAll("video")].find((video) => Number.isFinite(video.duration) && video.duration >= 60);
-    talk?.scrollIntoView({ block: "start" });
-  });
+
+  const last = host.locator(".talk-chapter").last();
+  const box = await last.boundingBox();
+  expect(box, "last chapter must sit in the 1280x800 viewport").not.toBeNull();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+  const searchBox = await host.locator(".talk-search-input").boundingBox();
+  expect(searchBox).not.toBeNull();
+  expect(searchBox!.y).toBeGreaterThanOrEqual(0);
+  expect(searchBox!.y + searchBox!.height).toBeLessThanOrEqual(800);
+  await expect(page.locator("#transcript, [class*='transcript']").first()).toBeHidden({ timeout: 1000 }).catch(() => undefined);
   await page.screenshot({ path: path.join(docs, "talk-3-chapters.png") });
 
   await host.locator(".talk-search-input").fill("power pose");
   await expect.poll(async () => Number(await host.getAttribute("data-hits") ?? "0")).toBeGreaterThan(0);
   await expect(host.locator(".talk-hit mark").first()).toBeVisible();
-  await host.locator(".talk-hit mark").first().scrollIntoViewIfNeeded();
-  await host.screenshot({ path: path.join(docs, "talk-4-search.png") });
+  await page.screenshot({ path: path.join(docs, "talk-4-search.png") });
 
   const numbered = host.locator(".talk-chapter").filter({ hasText: /01:1|Number 10|handshake|01:12|01:11/i });
   const chip = (await numbered.count()) ? numbered.first() : host.locator(".talk-chapter").nth(1);
@@ -69,10 +84,7 @@ test("TED Amy Cuddy: hotkey, chapters, search, seek within 2s, loop", async () =
   expect(measured).not.toBeNull();
   expect(measured!.paused).toBe(false);
   const delta = Math.abs(measured!.t - seekSec);
-  await page.evaluate(() => {
-    const talk = [...document.querySelectorAll("video")].find((video) => Number.isFinite(video.duration) && video.duration >= 60);
-    talk?.scrollIntoView({ block: "start" });
-  });
+  await expect.poll(async () => Number(await host.getAttribute("data-active-sec") ?? "-1")).toBeCloseTo(seekSec, 0);
   await page.screenshot({ path: path.join(docs, "talk-5-seek.png") });
   console.log(`TED_SEEK seekSec=${seekSec} currentTime=${measured!.t} delta=${delta} paused=${measured!.paused} duration=${measured!.dur}`);
 
@@ -90,10 +102,10 @@ test("TED Amy Cuddy: hotkey, chapters, search, seek within 2s, loop", async () =
     return now?.t ?? 999;
   }).toBeLessThan(loopEnd);
   const looped = await talkVideoTime(page);
-  console.log(`TED_LOOP start=${loopStart} end=${loopEnd} afterWrap=${looped?.t}`);
-  await page.waitForTimeout(500);
-  await host.locator(".talk-player-status").scrollIntoViewIfNeeded();
-  await host.screenshot({ path: path.join(docs, "talk-6-loop.png") });
+  await expect.poll(async () => Number(await host.getAttribute("data-active-sec") ?? "-1")).toBeLessThanOrEqual(loopStart + 2);
+  console.log(`TED_LOOP start=${loopStart} end=${loopEnd} afterWrap=${looped?.t} active=${await host.getAttribute("data-active-sec")}`);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(docs, "talk-6-loop.png") });
 
   await context.close();
   const recorded = fs

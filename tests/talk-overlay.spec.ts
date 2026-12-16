@@ -18,9 +18,22 @@ test("fixture: burn, chapters, search, seek, loop", async () => {
   await triggerBurn(page);
 
   const host = await waitForTalk(page);
-  await expect(host).toHaveAttribute("data-streaming", "false", { timeout: 25_000 });
+  await expect(host.locator(".talk-search-input")).toBeVisible();
   const chapters = host.locator(".talk-chapter");
+  await expect.poll(async () => chapters.count()).toBeGreaterThan(0);
+  const streamingAtFirst = await host.getAttribute("data-streaming");
+  const firstMs = Number(await host.getAttribute("data-first-chapter-ms") ?? "0");
+  expect(firstMs).toBeGreaterThan(0);
+  await expect(host).toHaveAttribute("data-streaming", "false", { timeout: 25_000 });
   await expect.poll(async () => chapters.count()).toBeGreaterThan(1);
+  const totalMs = Number(await host.getAttribute("data-stream-ms") ?? "0");
+  expect(totalMs).toBeGreaterThanOrEqual(firstMs);
+  expect(streamingAtFirst === "true" || firstMs < totalMs).toBe(true);
+  const last = chapters.last();
+  const box = await last.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(800);
 
   const search = host.locator(".talk-search-input");
   await search.fill("power pose");
@@ -35,8 +48,9 @@ test("fixture: burn, chapters, search, seek, loop", async () => {
   const afterSeek = await page.locator("video").evaluate((video: HTMLVideoElement) => ({ t: video.currentTime, paused: video.paused }));
   expect(Math.abs(afterSeek.t - seekSec)).toBeLessThanOrEqual(2);
   expect(afterSeek.paused).toBe(false);
+  await expect.poll(async () => Number(await host.getAttribute("data-active-sec") ?? "-1")).toBeCloseTo(seekSec, 1);
 
-  await host.locator(".talk-clip").click();
+  await host.locator(".talk-clip").evaluate((el: HTMLElement) => el.click());
   await expect(host).toHaveAttribute("data-looping", "true");
   const loopStart = Number(await host.getAttribute("data-loop-start"));
   const loopEnd = Number(await host.getAttribute("data-loop-end"));
@@ -45,6 +59,7 @@ test("fixture: burn, chapters, search, seek, loop", async () => {
     video.currentTime = end + 0.05;
   }, loopEnd);
   await expect.poll(async () => page.locator("video").evaluate((video: HTMLVideoElement) => video.currentTime)).toBeLessThan(loopEnd);
+  await expect.poll(async () => Number(await host.getAttribute("data-active-sec") ?? "-1")).toBeCloseTo(loopStart, 1);
 
   await context.close();
 });

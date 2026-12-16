@@ -1,8 +1,9 @@
 import html2canvas from "html2canvas";
 import { raiseToTopLayer, showInTopLayer } from "./mount.tsx";
+import { stageTalkPage } from "./stage.ts";
 
-export const BURN_MS = 1500;
-const CELL = 7;
+export const BURN_MS = 1600;
+const CELL = 8;
 const MAX_EMBERS = 220;
 
 type Ember = { x: number; y: number; vx: number; vy: number; life: number; hue: number; size: number };
@@ -16,6 +17,7 @@ export async function playPageBurn(): Promise<void> {
   raiseToTopLayer(canvas);
   document.documentElement.append(canvas);
   showInTopLayer(canvas);
+  stageTalkPage();
 
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const width = window.innerWidth;
@@ -110,12 +112,15 @@ function drawFrame(
     ctx.fillRect(0, 0, width, height);
   }
 
-  const grow = t * 1.28;
+  const grow = t * 1.34;
   for (let y = 0; y < rows; y += 1) {
     const ny = y / rows;
     for (let x = 0; x < cols; x += 1) {
       const n = noise[y * cols + x] ?? 0.5;
-      const ignite = ny * 0.62 + (1 - ny) * 0.12 + n * 0.38;
+      const nx = x / cols;
+      const inPlayer = nx < 0.56 && ny > 0.02 && ny < 0.58;
+      const clutter = Math.min(1, Math.max(0, nx - 0.5) * 2.1 + Math.max(0, ny - 0.48) * 1.6 + Math.max(0, 0.1 - ny) * 2.4);
+      const ignite = inPlayer ? 0.8 + n * 0.18 : 0.03 + (1 - clutter) * 0.2 + n * 0.26;
       const heat = grow - ignite;
       const px = x * CELL;
       const py = y * CELL;
